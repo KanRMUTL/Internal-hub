@@ -149,10 +149,10 @@ The current nav has just the brand + theme toggle. We add a primary nav row with
 PollsListPage
 ├── DataBoundary (loading/error)
 ├── PollList
-│   ├── PollCard (open, newest first)
-│   ├── PollCard (scheduled, "Starts in 12m")
-│   ├── PollCard (closed, collapsed)
-│   └── section dividers between "Active / Scheduled" and "Past"
+│   ├── Section header "Open" → PollCard × N (newest first within the section)
+│   ├── Section header "Scheduled" → PollCard × N
+│   ├── Section header "Closed" → PollCard × N
+│   └── (each section header is omitted when its group is empty)
 ├── EmptyState when list is empty
 └── Floating CTA: top-right "New poll" button -> /polls/new
 
@@ -391,7 +391,32 @@ The existing `Card`, `DataBoundary`, `EmptyState`, `FlashAlert`, `FocusTrap`, `L
 
 `yarn lint && yarn build && yarn test:run` before claiming done.
 
-### Unit tests (`src/features/poll/__tests__/` and `src/pages/Polls/__tests__/`)
+### Test layout
+
+```
+src/features/poll/__tests__/
+├── pollStatus.test.ts
+├── usePoll.test.ts
+├── usePollList.test.ts
+├── usePollVotes.test.ts
+├── useCastVote.test.ts
+├── useCreatePoll.test.ts
+├── useClosePoll.test.ts
+├── useActiveVoter.test.ts
+├── PollCard.test.tsx
+├── PollList.test.tsx
+├── PollDetail.test.tsx
+└── CreatePollForm.test.tsx
+
+src/e2e/
+├── polls-create-and-vote.spec.ts
+└── polls-anonymous.spec.ts
+
+src/test/
+└── polls.a11y.test.tsx
+```
+
+### Unit tests
 
 ```
 pollStatus.test.ts
@@ -501,14 +526,25 @@ polls-anonymous.spec.ts
 
 ### Test file count estimate
 
-~8 unit test files + 2 component suites + 2 E2E specs + 1 a11y test = ~13 new test files. Comparable in scope to the fortune feature's test surface.
+| Layer                          | File count | Files                                                                                          |
+| ------------------------------ | ---------- | ---------------------------------------------------------------------------------------------- |
+| Pure helpers                   | 1          | `pollStatus.test.ts`                                                                            |
+| Live hooks                     | 3          | `usePoll.test.ts`, `usePollList.test.ts`, `usePollVotes.test.ts`                                |
+| Mutation hooks                 | 3          | `useCastVote.test.ts`, `useCreatePoll.test.ts`, `useClosePoll.test.ts`                          |
+| Identity hook                  | 1          | `useActiveVoter.test.ts`                                                                        |
+| Component suites (RTL)         | 4          | `PollCard.test.tsx`, `PollList.test.tsx`, `PollDetail.test.tsx`, `CreatePollForm.test.tsx`     |
+| E2E (Playwright)               | 2          | `polls-create-and-vote.spec.ts`, `polls-anonymous.spec.ts`                                      |
+| A11y (axe + keyboard walk)     | 1          | `polls.a11y.test.ts`                                                                            |
+| **Total**                      | **15**     |                                                                                                |
+
+Comparable in scope to the fortune feature's test surface.
 
 ## Risks & open questions
 
 1. **No-auth "creator" identity is honor-system.** A user could open a poll, switch their "Voting as" to the creator's name, and click "End now" from their own device. The app has no way to prevent this without auth. We accept this trade-off (consistent with the wheel's posture). Worth flagging in the wiki.
 2. **No delete means the polls collection grows unboundedly.** A future direction may want a TTL or an explicit "archive" affordance. Not in MVP.
 3. **Color hashing for voters** is reused from `entities/member` for visual consistency. If the hashing function ever changes (it shouldn't), poll voters would visually differ from room members. Worth a unit test that pins the hash function.
-4. **"One moment of teal per surface" interpretation:** the leading option's bar is the teal moment on the detail page; the active nav tab's underline is the teal moment on the shell. This is intentional restraint — if the design review wants a different element to carry the teal, it's easy to swap.
+4. **"One moment of teal per surface" interpretation:** the leading option's bar is the teal moment on the detail page; the active nav tab's underline is the teal moment on the shell. This is intentional restraint — if the design review wants a different element to carry the teal, it's easy to swap. **Tie rule:** if two or more options are tied at the top, all tied options get the teal fill (the constraint "one teal moment" still holds because every leading option reads as the same hue — no second brand color is introduced).
 
 ## Implementation order (preview for the writing-plans step)
 
