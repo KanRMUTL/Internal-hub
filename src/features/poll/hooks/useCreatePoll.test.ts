@@ -8,10 +8,16 @@ describe('useCreatePoll', () => {
   const input: CreatePollInput = {
     question: 'q',
     options: [{ id: 'o1', label: 'A' }, { id: 'o2', label: 'B' }],
-    voters: [{ id: 'v1', name: 'Alice', color: 'hsl(0 50% 80%)' }, { id: 'v2', name: 'Bob', color: 'hsl(120 50% 80%)' }],
-    startAt: '2026-06-08T10:00:00.000Z',
-    endAt: '2026-06-08T11:00:00.000Z',
-    visibility: 'transparent',
+    singleChoice: true,
+    visibility: { when: 'live', showVoters: true },
+    timing: {
+      startMode: 'immediate',
+      startAt: '2026-06-09T10:00:00.000Z',
+      endMode: 'duration',
+      durationDays: 1,
+      durationHours: 0,
+      endAt: '2026-06-10T10:00:00.000Z',
+    },
     createdBy: 'Alice',
   }
 
