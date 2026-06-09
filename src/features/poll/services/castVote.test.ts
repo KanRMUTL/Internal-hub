@@ -15,9 +15,9 @@ import { POLL_COLLECTION, POLL_VOTES_COLLECTION } from '../config/pollConstants'
 describe('castVote', () => {
   const args = {
     pollId: 'poll-1',
-    voterId: 'voter-1',
-    voterName: 'Alice',
-    optionId: 'opt-2',
+    deviceIdHash: 'dev-hash-123',
+    optionIds: ['opt-1', 'opt-2'],
+    displayName: 'Alice',
   }
 
   beforeEach(() => {
@@ -27,22 +27,25 @@ describe('castVote', () => {
     ;(collection as Mock).mockReturnValue({ id: 'mock-col' })
   })
 
-  it('writes a vote doc under the poll votes subcollection, keyed by voterId', async () => {
+  it('writes a vote doc under the poll votes subcollection, keyed by deviceIdHash', async () => {
     await castVote(args)
     expect(collection).toHaveBeenCalledWith({}, POLL_COLLECTION, args.pollId, POLL_VOTES_COLLECTION)
-    expect(doc).toHaveBeenCalledWith({ id: 'mock-col' }, args.voterId)
+    expect(doc).toHaveBeenCalledWith({ id: 'mock-col' }, args.deviceIdHash)
   })
 
-  it('persists voterId, voterName, optionId, and a castAt timestamp', async () => {
+  it('persists optionIds[] and displayName and a castAt timestamp', async () => {
     await castVote(args)
-    const call = (setDoc as Mock).mock.calls[0]
-    expect(call[0]).toBeDefined() // the doc ref
-    expect(call[1]).toMatchObject({
-      voterId: args.voterId,
-      voterName: args.voterName,
-      optionId: args.optionId,
+    const payload = (setDoc as Mock).mock.calls[0][1]
+    expect(payload).toMatchObject({
+      optionIds: args.optionIds,
+      displayName: args.displayName,
     })
-    expect(call[1].castAt).toBeTypeOf('string')
+    expect(payload.castAt).toBeTypeOf('string')
+  })
+
+  it('accepts a null displayName', async () => {
+    await castVote({ ...args, displayName: null })
+    expect((setDoc as Mock).mock.calls[0][1].displayName).toBeNull()
   })
 
   it('propagates Firestore errors', async () => {
