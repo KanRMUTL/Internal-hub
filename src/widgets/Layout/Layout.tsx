@@ -1,6 +1,6 @@
 import styled from 'styled-components'
 import { useTheme } from 'features/toggle-theme'
-import { Outlet, NavLink, useNavigate } from 'react-router-dom'
+import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { masterLogo } from 'shared/assets'
 import { motion } from 'motion/react'
 import { Sun, Moon } from 'lucide-react'
@@ -128,16 +128,24 @@ const Tab = styled(NavLink)`
   }
 `
 
-const NavTabs = () => (
-  <Tabs role="tablist" aria-label="Primary">
-    <Tab to="/" end role="tab">
-      Rooms
-    </Tab>
-    <Tab to="/polls" role="tab">
-      Polls
-    </Tab>
-  </Tabs>
-)
+const NavTabs = () => {
+  // NavLink in react-router-dom v6 doesn't set aria-selected automatically
+  // (it applies an .active class). For the WAI-ARIA tabs pattern we
+  // compute the active state from the location and pass it through.
+  const { pathname } = useLocation()
+  const isRoomsActive = pathname === '/' || pathname.startsWith('/room/')
+  const isPollsActive = pathname === '/polls' || pathname.startsWith('/polls/')
+  return (
+    <Tabs role="tablist" aria-label="Primary">
+      <Tab to="/" end role="tab" aria-selected={isRoomsActive}>
+        Rooms
+      </Tab>
+      <Tab to="/polls" role="tab" aria-selected={isPollsActive}>
+        Polls
+      </Tab>
+    </Tabs>
+  )
+}
 
 const ToggleIconWrap = styled(motion.span)`
   display: inline-flex;
