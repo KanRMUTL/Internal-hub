@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import styled from 'styled-components'
-import { Check, Dices, X } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import { MotionWrapper } from 'shared/ui/MotionWrapper'
 import { FocusTrap, LiveRegion } from 'shared/ui'
 import { useBodyScrollLock } from 'shared/hooks'
