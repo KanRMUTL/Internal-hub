@@ -1,7 +1,8 @@
-import { useMemo, useCallback } from 'react'
+import { useMemo } from 'react'
 import { collection, query, orderBy, Query, DocumentData } from 'firebase/firestore'
 import { db } from 'shared/config/firebase'
 import useFirestoreCollectionWithRetry from 'shared/hooks/useFirestoreCollectionWithRetry'
+import { useDeviceId } from 'shared/hooks'
 import { POLL_COLLECTION, POLL_VOTES_COLLECTION } from '../config/pollConstants'
 import type { PollVote } from '../model/pollTypes'
 
@@ -11,20 +12,24 @@ interface UsePollVotesResult {
   error: Error | null
   voteCount: number
   voteCountByOption: Record<string, number>
-  myVote: (voterId: string) => PollVote | undefined
-  voterIds: Set<string>
+  myVote: PollVote | undefined
+  hasVoted: boolean
+  deviceHashes: Set<string>
 }
 
 /**
- * Subscribes to the votes subcollection of a poll. Exposes derived counts and
- * a per-voter lookup so PollDetail can show "You voted: Option B".
+ * Subscribes to the votes subcollection of a poll. The current device's
+ * vote is resolved internally from `useDeviceId` — callers no longer
+ * pass a voterId. `hasVoted` is `myVote !== undefined`.
  */
 export const usePollVotes = (pollId: string): UsePollVotesResult => {
+  const deviceId = useDeviceId()
+
   const q = useMemo<Query<DocumentData> | null>(
     () => (pollId ? query(collection(db, POLL_COLLECTION, pollId, POLL_VOTES_COLLECTION), orderBy('castAt', 'asc')) : null),
     [pollId]
   )
-  const { data, loading, error } = useFirestoreCollectionWithRetry<PollVote>(q as Query<DocumentData>, {
+  const { data, loading, error } = useFirestoreCollectionWithRetry<PollVote>(q, {
     maxRetries: 3,
     retryDelay: 1000,
   })
@@ -32,19 +37,20 @@ export const usePollVotes = (pollId: string): UsePollVotesResult => {
 
   const voteCountByOption = useMemo(() => {
     const out: Record<string, number> = {}
-    for (const v of votes) out[v.optionId] = (out[v.optionId] ?? 0) + 1
+    for (const v of votes) for (const oid of v.optionIds) out[oid] = (out[oid] ?? 0) + 1
     return out
   }, [votes])
 
-  const voterIds = useMemo(() => new Set(votes.map((v) => v.voterId)), [votes])
+  const deviceHashes = useMemo(() => new Set(votes.map((v) => v.id)), [votes])
 
-  const byVoter = useMemo(() => {
+  const byId = useMemo(() => {
     const m = new Map<string, PollVote>()
-    for (const v of votes) m.set(v.voterId, v)
+    for (const v of votes) m.set(v.id, v)
     return m
   }, [votes])
 
-  const myVote = useCallback((voterId: string) => byVoter.get(voterId), [byVoter])
+  const myVote = byId.get(deviceId)
+  const hasVoted = myVote !== undefined
 
-  return { votes, loading, error, voteCount: votes.length, voteCountByOption, myVote, voterIds }
+  return { votes, loading, error, voteCount: votes.length, voteCountByOption, myVote, hasVoted, deviceHashes }
 }

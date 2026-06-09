@@ -9,6 +9,10 @@ vi.mock('firebase/firestore', () => ({
 }))
 vi.mock('shared/config/firebase', () => ({ db: {} }))
 vi.mock('shared/hooks/useFirestoreCollectionWithRetry')
+vi.mock('shared/hooks/useDeviceId', () => ({
+  useDeviceId: () => 'my-device-hash',
+  deviceIdHash: () => 'my-device-hash',
+}))
 
 import { usePollVotes } from './usePollVotes'
 import { POLL_COLLECTION, POLL_VOTES_COLLECTION } from '../config/pollConstants'
@@ -16,9 +20,9 @@ import useFirestoreCollectionWithRetry from 'shared/hooks/useFirestoreCollection
 import type { PollVote } from '../model/pollTypes'
 
 describe('usePollVotes', () => {
-  const voteA: PollVote = { id: 'v1', voterId: 'v1', voterName: 'Alice', optionId: 'o1', castAt: '2026-06-08T10:00:00.000Z' }
-  const voteB: PollVote = { id: 'v2', voterId: 'v2', voterName: 'Bob', optionId: 'o2', castAt: '2026-06-08T10:01:00.000Z' }
-  const voteC: PollVote = { id: 'v3', voterId: 'v3', voterName: 'Cara', optionId: 'o1', castAt: '2026-06-08T10:02:00.000Z' }
+  const voteA: PollVote = { id: 'my-device-hash', optionIds: ['o1'], displayName: 'Alice', castAt: '2026-06-09T10:00:00.000Z' }
+  const voteB: PollVote = { id: 'd2', optionIds: ['o2'], displayName: 'Bob', castAt: '2026-06-09T10:01:00.000Z' }
+  const voteC: PollVote = { id: 'd3', optionIds: ['o1', 'o2'], displayName: null, castAt: '2026-06-09T10:02:00.000Z' }
 
   beforeEach(() => {
     vi.clearAllMocks()
@@ -45,12 +49,24 @@ describe('usePollVotes', () => {
     expect(result.current.votes).toEqual([voteA, voteB])
   })
 
-  it('exposes voteCount, voteCountByOption, and myVote(voterId)', () => {
+  it('aggregates voteCountByOption across all optionIds in each vote', () => {
     ;(useFirestoreCollectionWithRetry as Mock).mockReturnValue({ data: [voteA, voteB, voteC], loading: false, error: null, retry: vi.fn(), retryCount: 0 })
     const { result } = renderHook(() => usePollVotes('poll-1'))
     expect(result.current.voteCount).toBe(3)
-    expect(result.current.voteCountByOption).toEqual({ o1: 2, o2: 1 })
-    expect(result.current.myVote('v2')?.optionId).toBe('o2')
-    expect(result.current.myVote('nope')).toBeUndefined()
+    expect(result.current.voteCountByOption).toEqual({ o1: 2, o2: 2 })
+  })
+
+  it('resolves myVote to the vote for the current device (no-arg)', () => {
+    ;(useFirestoreCollectionWithRetry as Mock).mockReturnValue({ data: [voteA, voteB, voteC], loading: false, error: null, retry: vi.fn(), retryCount: 0 })
+    const { result } = renderHook(() => usePollVotes('poll-1'))
+    expect(result.current.myVote?.optionIds).toEqual(['o1'])
+    expect(result.current.hasVoted).toBe(true)
+  })
+
+  it('reports hasVoted=false when the current device has not voted', () => {
+    ;(useFirestoreCollectionWithRetry as Mock).mockReturnValue({ data: [voteB, voteC], loading: false, error: null, retry: vi.fn(), retryCount: 0 })
+    const { result } = renderHook(() => usePollVotes('poll-1'))
+    expect(result.current.myVote).toBeUndefined()
+    expect(result.current.hasVoted).toBe(false)
   })
 })
