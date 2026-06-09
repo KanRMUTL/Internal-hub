@@ -4,11 +4,13 @@ import styled from 'styled-components'
 import { usePageHeader } from 'widgets/Layout'
 import { CreatePollForm } from 'features/poll/ui'
 
-const Wrap = styled.div`
+const Page = styled.main`
   display: flex;
   flex-direction: column;
-  gap: ${({ theme }) => theme.spacing.lg};
-  max-width: 720px;
+  gap: ${({ theme }) => theme.spacing.xl};
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
 `
 
 const Header = styled.header`
@@ -38,15 +40,13 @@ export const NewPollPage = () => {
   useEffect(() => { setSlots({}); return clearSlots }, [setSlots, clearSlots])
 
   return (
-    <main id="main-content" role="main">
-      <Wrap>
-        <Header>
-          <Back to="/polls" aria-label="Back to polls">← Polls</Back>
-          <Title>New poll</Title>
-        </Header>
-        <CreatePollForm onCreated={(id) => navigate(`/polls/${id}`, { state: { newPollQuestion: 'created' } })} />
-      </Wrap>
-    </main>
+    <Page id="main-content">
+      <Header>
+        <Back to="/polls" aria-label="Back to polls">← Polls</Back>
+        <Title>New poll</Title>
+      </Header>
+      <CreatePollForm onCreated={(id) => navigate(`/polls/${id}`, { state: { newPollQuestion: 'created' } })} />
+    </Page>
   )
 }
 
