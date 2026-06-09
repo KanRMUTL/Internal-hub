@@ -1,7 +1,6 @@
 import styled from 'styled-components'
 import { useTheme } from 'features/toggle-theme'
-import { Outlet } from 'react-router-dom'
-import { useNavigate } from 'react-router-dom'
+import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { masterLogo } from 'shared/assets'
 import { motion } from 'motion/react'
 import { Sun, Moon } from 'lucide-react'
@@ -89,6 +88,57 @@ const LogoImage = styled.img`
   height: 22px;
 `
 
+const Tabs = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.spacing.md};
+`
+
+const Tab = styled(NavLink)`
+  position: relative;
+  padding: ${({ theme }) => theme.spacing.xs} 0;
+  font-size: ${({ theme }) => theme.fontSizes.sm};
+  font-weight: ${({ theme }) => theme.fontWeight.semibold};
+  letter-spacing: -0.005em;
+  text-decoration: none;
+  color: ${({ theme }) => theme.colors.grey[500]};
+  transition: color 180ms ${({ theme }) => theme.motion.easing.easeOut};
+
+  &:hover {
+    color: ${({ theme }) => theme.text};
+  }
+
+  &.active {
+    color: ${({ theme }) => theme.colors.interactive};
+  }
+  &.active::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 2px;
+    background: ${({ theme }) => theme.colors.interactive};
+    border-radius: 2px;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: ${({ theme }) => theme.shadow.focusVisible};
+  }
+`
+
+const NavTabs = () => (
+  <Tabs role="tablist" aria-label="Primary">
+    <Tab to="/" end role="tab">
+      Rooms
+    </Tab>
+    <Tab to="/polls" role="tab">
+      Polls
+    </Tab>
+  </Tabs>
+)
+
 const ToggleIconWrap = styled(motion.span)`
   display: inline-flex;
 `
@@ -157,7 +207,16 @@ const NavContent = () => {
   const hasCustomRight = slots.right !== undefined
   return (
     <NavBar>
-      <NavSlot $align="start">{hasCustomLeft ? slots.left : <Brand />}</NavSlot>
+      <NavSlot $align="start">
+        {hasCustomLeft ? (
+          slots.left
+        ) : (
+          <>
+            <Brand />
+            <NavTabs />
+          </>
+        )}
+      </NavSlot>
       <NavSlot $align="end">{hasCustomRight ? slots.right : <ThemeToggleButton />}</NavSlot>
     </NavBar>
   )
