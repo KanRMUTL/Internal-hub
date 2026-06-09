@@ -3,51 +3,67 @@ import styled from 'styled-components'
 import { useNavigate } from 'react-router-dom'
 import { Button, Input, FlashAlert } from 'shared/ui'
 import { useCreatePoll } from '../hooks'
-import {
-  MAX_OPTIONS,
-  MIN_OPTIONS,
-  MAX_QUESTION_LENGTH,
-  POLL_DURATION_DEFAULT_HOURS,
-} from '../config/pollConstants'
-import { memberAvatarBackground } from 'entities/member'
+import { MAX_OPTIONS, MIN_OPTIONS, MAX_QUESTION_LENGTH } from '../config/pollConstants'
 import type {
-  PollOption,
-  PollVoter,
-  PollVisibility,
   CreatePollInput,
+  PollOption,
+  PollVisibility,
+  PollVisibilityWhen,
+  PollTiming,
+  PollStartMode,
+  PollEndMode,
 } from '../model/pollTypes'
 
 const Form = styled.form`
   display: flex;
   flex-direction: column;
-  gap: ${({ theme }) => theme.spacing.lg};
-  max-width: 720px;
+  gap: ${({ theme }) => theme.spacing.xl};
 `
 
-const Field = styled.div`
+const Section = styled.div`
   display: flex;
   flex-direction: column;
-  gap: ${({ theme }) => theme.spacing.xs};
+  gap: ${({ theme }) => theme.spacing.md};
 `
 
-const Label = styled.label`
-  font-size: ${({ theme }) => theme.fontSizes.caption};
+const SectionLabel = styled.h2`
+  margin: 0;
+  font-size: ${({ theme }) => theme.fontSizes.base};
   font-weight: ${({ theme }) => theme.fontWeight.semibold};
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: ${({ theme }) => theme.colors.grey[500]};
+  letter-spacing: -0.005em;
 `
 
-const HelpText = styled.p`
+const Helper = styled.p`
   margin: 0;
   font-size: ${({ theme }) => theme.fontSizes.caption};
-  color: ${({ theme }) => theme.colors.danger};
+  color: ${({ theme }) => theme.colors.grey[500]};
 `
 
 const Counter = styled.span`
   font-size: ${({ theme }) => theme.fontSizes.caption};
   color: ${({ theme }) => theme.colors.grey[500]};
   font-variant-numeric: tabular-nums;
+`
+
+const RadioCards = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: ${({ theme }) => theme.spacing.sm};
+  @media (max-width: 720px) {
+    grid-template-columns: 1fr;
+  }
+`
+
+const RadioCard = styled.label<{ $selected: boolean }>`
+  display: flex;
+  flex-direction: column;
+  gap: ${({ theme }) => theme.spacing.xs};
+  padding: ${({ theme }) => theme.spacing.md};
+  border: 1px solid
+    ${({ theme, $selected }) => ($selected ? theme.colors.interactive : theme.colors.grey[200])};
+  border-radius: ${({ theme }) => theme.borderRadius.md};
+  background: ${({ theme, $selected }) => ($selected ? theme.colors.hover : theme.background.surface)};
+  cursor: pointer;
 `
 
 const Repeater = styled.ul`
@@ -66,67 +82,84 @@ const RepeaterRow = styled.li`
   align-items: center;
 `
 
-const VisibilityGrid = styled.div`
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+const WindowCard = styled.div`
+  border: 1px solid ${({ theme }) => theme.colors.grey[200]};
+  border-radius: ${({ theme }) => theme.borderRadius.lg};
+  padding: ${({ theme }) => theme.spacing.lg};
+  display: flex;
+  flex-direction: column;
+  gap: ${({ theme }) => theme.spacing.lg};
+`
+
+const SubSection = styled.fieldset`
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
   gap: ${({ theme }) => theme.spacing.sm};
 `
 
-const VisibilityCard = styled.label<{ $selected: boolean }>`
-  display: flex;
-  flex-direction: column;
-  gap: ${({ theme }) => theme.spacing.xs};
-  padding: ${({ theme }) => theme.spacing.md};
-  border: 1px solid
-    ${({ theme, $selected }) => ($selected ? theme.colors.interactive : theme.colors.grey[200])};
-  border-radius: ${({ theme }) => theme.borderRadius.md};
-  background: ${({ theme, $selected }) => ($selected ? theme.colors.hover : theme.background.surface)};
-  cursor: pointer;
+const SubLabel = styled.legend`
+  font-size: ${({ theme }) => theme.fontSizes.caption};
+  font-weight: ${({ theme }) => theme.fontWeight.semibold};
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: ${({ theme }) => theme.colors.grey[500]};
 `
 
-interface CreatePollFormProps {
-  onCreated?: (id: string) => void
-}
+const ErrorText = styled.p`
+  margin: 0;
+  font-size: ${({ theme }) => theme.fontSizes.caption};
+  color: ${({ theme }) => theme.colors.danger};
+`
 
 const newId = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
     : Math.random().toString(36).slice(2)
 
+interface CreatePollFormProps {
+  onCreated?: (id: string) => void
+}
+
+const VISIBILITY_OPTIONS: { value: PollVisibilityWhen; title: string; body: string }[] = [
+  { value: 'live', title: 'Live', body: 'See results anytime, before or after voting.' },
+  { value: 'after-vote', title: 'After vote', body: 'See results once you cast your vote.' },
+  { value: 'hidden', title: 'Hidden', body: 'Never show results to voters.' },
+  { value: 'after-close', title: 'After close', body: 'See results only when the poll closes.' },
+]
+
+const computeEnd = (start: Date, days: number, hours: number): Date =>
+  new Date(start.getTime() + days * 24 * 60 * 60_000 + hours * 60 * 60_000)
+
 export const CreatePollForm = ({ onCreated }: CreatePollFormProps = {}) => {
   const navigate = useNavigate()
   const { createPoll, isCreating, error } = useCreatePoll()
 
   const [question, setQuestion] = useState('')
+  const [singleChoice, setSingleChoice] = useState(true)
   const [options, setOptions] = useState<PollOption[]>([
     { id: newId(), label: '' },
     { id: newId(), label: '' },
   ])
-  const [voters, setVoters] = useState<PollVoter[]>([
-    { id: newId(), name: '', color: 'hsl(0 50% 80%)' },
-    { id: newId(), name: '', color: 'hsl(120 50% 80%)' },
-  ])
-  const [visibility, setVisibility] = useState<PollVisibility>('transparent')
-  const [durationHours, setDurationHours] = useState<number>(POLL_DURATION_DEFAULT_HOURS)
+  const [visibilityWhen, setVisibilityWhen] = useState<PollVisibilityWhen>('live')
+  const [showVoters, setShowVoters] = useState(true)
+  const [startMode, setStartMode] = useState<PollStartMode>('immediate')
+  const [scheduledStart, setScheduledStart] = useState('')
+  const [endMode, setEndMode] = useState<PollEndMode>('duration')
+  const [durationDays, setDurationDays] = useState(1)
+  const [durationHours, setDurationHours] = useState(0)
+  const [specificEnd, setSpecificEnd] = useState('')
   const [creatorName, setCreatorName] = useState('')
   const [validationError, setValidationError] = useState<string | null>(null)
 
   const addOption = () =>
-    options.length < MAX_OPTIONS &&
-    setOptions((o) => [...o, { id: newId(), label: '' }])
+    options.length < MAX_OPTIONS && setOptions((o) => [...o, { id: newId(), label: '' }])
   const removeOption = (id: string) =>
     options.length > MIN_OPTIONS && setOptions((o) => o.filter((x) => x.id !== id))
   const updateOption = (id: string, label: string) =>
     setOptions((o) => o.map((x) => (x.id === id ? { ...x, label } : x)))
-
-  const addVoter = () =>
-    setVoters((v) => [...v, { id: newId(), name: '', color: memberAvatarBackground('') }])
-  const removeVoter = (id: string) =>
-    voters.length > 2 && setVoters((v) => v.filter((x) => x.id !== id))
-  const updateVoter = (id: string, name: string) =>
-    setVoters((v) =>
-      v.map((x) => (x.id === id ? { ...x, name, color: memberAvatarBackground(name) } : x))
-    )
 
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
@@ -136,32 +169,63 @@ export const CreatePollForm = ({ onCreated }: CreatePollFormProps = {}) => {
       const cleanOptions = options
         .map((o) => ({ ...o, label: o.label.trim() }))
         .filter((o) => o.label.length > 0)
-      const cleanVoters = voters
-        .map((v) => ({ ...v, name: v.name.trim() }))
-        .filter((v) => v.name.length > 0)
       if (trimmedQ.length === 0) return setValidationError('Question is required')
       if (trimmedQ.length > MAX_QUESTION_LENGTH)
         return setValidationError(`Question is too long (max ${MAX_QUESTION_LENGTH})`)
       if (cleanOptions.length < MIN_OPTIONS)
         return setValidationError(`Add at least ${MIN_OPTIONS} options`)
-      if (cleanVoters.length < 2) return setValidationError('Add at least 2 voters')
       if (!creatorName.trim()) return setValidationError('Your name is required')
 
-      const start = new Date()
-      const end = new Date(start.getTime() + durationHours * 60 * 60 * 1000)
+      const now = new Date()
+      let startAt: string
+      if (startMode === 'immediate') {
+        startAt = now.toISOString()
+      } else {
+        if (!scheduledStart) return setValidationError('Pick a start date and time')
+        startAt = new Date(scheduledStart).toISOString()
+      }
+
+      let endAt: string
+      if (endMode === 'duration') {
+        const computed = computeEnd(new Date(startAt), durationDays, durationHours)
+        if (computed.getTime() <= new Date(startAt).getTime() + 5 * 60_000) {
+          return setValidationError('End time must be at least 5 minutes after start')
+        }
+        endAt = computed.toISOString()
+      } else {
+        if (!specificEnd) return setValidationError('Pick an end date and time')
+        const parsed = new Date(specificEnd)
+        if (parsed.getTime() <= new Date(startAt).getTime() + 5 * 60_000) {
+          return setValidationError('End time must be at least 5 minutes after start')
+        }
+        endAt = parsed.toISOString()
+      }
+
+      const visibility: PollVisibility = {
+        when: visibilityWhen,
+        showVoters: visibilityWhen !== 'hidden' && showVoters,
+      }
+      const timing: PollTiming = {
+        startMode,
+        startAt,
+        endMode,
+        durationDays,
+        durationHours,
+        endAt,
+      }
+
       const input: CreatePollInput = {
         question: trimmedQ,
         options: cleanOptions,
-        voters: cleanVoters,
-        startAt: start.toISOString(),
-        endAt: end.toISOString(),
+        singleChoice,
         visibility,
+        timing,
         createdBy: creatorName.trim(),
       }
       try {
         const id = await createPoll(input)
         try {
-          localStorage.setItem('internal-hub/polls/lastCreator', creatorName.trim())
+          localStorage.setItem('internal-hub/polls/displayName', creatorName.trim())
         } catch {
           /* private mode */
         }
@@ -173,10 +237,16 @@ export const CreatePollForm = ({ onCreated }: CreatePollFormProps = {}) => {
     },
     [
       question,
+      singleChoice,
       options,
-      voters,
-      visibility,
+      visibilityWhen,
+      showVoters,
+      startMode,
+      scheduledStart,
+      endMode,
+      durationDays,
       durationHours,
+      specificEnd,
       creatorName,
       createPoll,
       navigate,
@@ -186,10 +256,11 @@ export const CreatePollForm = ({ onCreated }: CreatePollFormProps = {}) => {
 
   return (
     <Form onSubmit={handleSubmit} aria-label="Create poll form">
-      <Field>
-        <Label htmlFor="q">Question</Label>
+      <Section>
+        <SectionLabel>Question</SectionLabel>
         <Input
-          id="q"
+          name="q"
+          aria-label="Question"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           maxLength={MAX_QUESTION_LENGTH}
@@ -200,127 +271,220 @@ export const CreatePollForm = ({ onCreated }: CreatePollFormProps = {}) => {
         <Counter id="q-counter">
           {question.length} / {MAX_QUESTION_LENGTH}
         </Counter>
-      </Field>
+      </Section>
 
-      <Field>
-        <Label>Options</Label>
+      <Section>
+        <SectionLabel>Choice type</SectionLabel>
+        <RadioCards role="radiogroup" aria-label="Choice type">
+          <RadioCard $selected={singleChoice}>
+            <input
+              type="radio"
+              name="choice"
+              value="single"
+              checked={singleChoice}
+              onChange={() => setSingleChoice(true)}
+            />
+            <strong>Single choice</strong>
+            <span>Voters pick one option.</span>
+          </RadioCard>
+          <RadioCard $selected={!singleChoice}>
+            <input
+              type="radio"
+              name="choice"
+              value="multi"
+              checked={!singleChoice}
+              onChange={() => setSingleChoice(false)}
+            />
+            <strong>Multiple choice</strong>
+            <span>Voters can pick any number of options.</span>
+          </RadioCard>
+        </RadioCards>
+      </Section>
+
+      <Section>
+        <SectionLabel>Options</SectionLabel>
         <Repeater aria-label="Poll options">
           {options.map((o, i) => (
             <RepeaterRow key={o.id}>
               <Input
-                aria-label={`Option ${i + 1}`}
+                name={`option-${i + 1}`}
                 value={o.label}
                 onChange={(e) => updateOption(o.id, e.target.value)}
                 placeholder={`Option ${i + 1}`}
+                aria-label={`Option ${i + 1}`}
               />
-              {options.length > MIN_OPTIONS && (
-                <Button
-                  type="button"
-                  $variant="secondary"
-                  onClick={() => removeOption(o.id)}
-                  aria-label={`Remove option ${i + 1}`}
-                >
-                  Remove
-                </Button>
-              )}
+              <Button
+                type="button"
+                $variant="danger"
+                onClick={() => removeOption(o.id)}
+                disabled={options.length <= MIN_OPTIONS}
+                aria-label={`Remove option ${i + 1}`}
+              >
+                Remove
+              </Button>
             </RepeaterRow>
           ))}
         </Repeater>
-        <Button
-          type="button"
-          $variant="secondary"
-          onClick={addOption}
-          disabled={options.length >= MAX_OPTIONS}
-        >
-          + Add option
-        </Button>
-      </Field>
+        <div>
+          <Button
+            type="button"
+            $variant="secondary"
+            onClick={addOption}
+            disabled={options.length >= MAX_OPTIONS}
+          >
+            + Add option
+          </Button>
+        </div>
+      </Section>
 
-      <Field>
-        <Label>Voters</Label>
-        <Repeater aria-label="Voters">
-          {voters.map((v, i) => (
-            <RepeaterRow key={v.id}>
-              <Input
-                aria-label={`Voter ${i + 1}`}
-                value={v.name}
-                onChange={(e) => updateVoter(v.id, e.target.value)}
-                placeholder="Voter name"
+      <Section>
+        <SectionLabel>Visibility</SectionLabel>
+        <RadioCards role="radiogroup" aria-label="Poll visibility">
+          {VISIBILITY_OPTIONS.map((v) => (
+            <RadioCard key={v.value} $selected={visibilityWhen === v.value}>
+              <input
+                type="radio"
+                name="vis"
+                value={v.value}
+                checked={visibilityWhen === v.value}
+                onChange={() => setVisibilityWhen(v.value)}
               />
-              {voters.length > 2 && (
-                <Button
-                  type="button"
-                  $variant="secondary"
-                  onClick={() => removeVoter(v.id)}
-                  aria-label={`Remove voter ${i + 1}`}
-                >
-                  Remove
-                </Button>
-              )}
-            </RepeaterRow>
+              <strong>{v.title}</strong>
+              <span>{v.body}</span>
+            </RadioCard>
           ))}
-        </Repeater>
-        <Button type="button" $variant="secondary" onClick={addVoter}>
-          + Add voter
-        </Button>
-      </Field>
+        </RadioCards>
+        <label>
+          <input
+            type="checkbox"
+            checked={showVoters}
+            disabled={visibilityWhen === 'hidden'}
+            onChange={(e) => setShowVoters(e.target.checked)}
+            aria-describedby={visibilityWhen === 'hidden' ? 'show-voters-help' : undefined}
+          />
+          {' '}Show who voted
+        </label>
+        {visibilityWhen === 'hidden' && (
+          <Helper id="show-voters-help">
+            Hidden polls don't show results, so showing who voted has no effect.
+          </Helper>
+        )}
+      </Section>
 
-      <Field>
-        <Label>Visibility</Label>
-        <VisibilityGrid role="radiogroup" aria-label="Poll visibility">
-          <VisibilityCard $selected={visibility === 'transparent'}>
-            <input
-              type="radio"
-              name="vis"
-              value="transparent"
-              checked={visibility === 'transparent'}
-              onChange={() => setVisibility('transparent')}
-            />
-            <strong>Transparent</strong>
-            <span>Everyone sees who voted for what.</span>
-          </VisibilityCard>
-          <VisibilityCard $selected={visibility === 'anonymous'}>
-            <input
-              type="radio"
-              name="vis"
-              value="anonymous"
-              checked={visibility === 'anonymous'}
-              onChange={() => setVisibility('anonymous')}
-            />
-            <strong>Anonymous</strong>
-            <span>Only the tallies are visible.</span>
-          </VisibilityCard>
-        </VisibilityGrid>
-      </Field>
+      <Section>
+        <SectionLabel>Voting window</SectionLabel>
+        <WindowCard>
+          <SubSection>
+            <SubLabel>Start</SubLabel>
+            <RadioCard $selected={startMode === 'immediate'}>
+              <input
+                type="radio"
+                name="startMode"
+                value="immediate"
+                checked={startMode === 'immediate'}
+                onChange={() => setStartMode('immediate')}
+              />
+              <strong>Vote inmediatamente</strong>
+              <span>Poll opens as soon as it's created.</span>
+            </RadioCard>
+            <RadioCard $selected={startMode === 'scheduled'}>
+              <input
+                type="radio"
+                name="startMode"
+                value="scheduled"
+                checked={startMode === 'scheduled'}
+                onChange={() => setStartMode('scheduled')}
+              />
+              <strong>Schedule for</strong>
+              {startMode === 'scheduled' && (
+                <Input
+                  name="scheduled-start"
+                  type="datetime-local"
+                  value={scheduledStart}
+                  onChange={(e) => setScheduledStart(e.target.value)}
+                  aria-label="Scheduled start"
+                />
+              )}
+            </RadioCard>
+          </SubSection>
 
-      <Field>
-        <Label htmlFor="dur">Duration (hours)</Label>
+          <SubSection>
+            <SubLabel>End</SubLabel>
+            <RadioCard $selected={endMode === 'duration'}>
+              <input
+                type="radio"
+                name="endMode"
+                value="duration"
+                checked={endMode === 'duration'}
+                onChange={() => setEndMode('duration')}
+              />
+              <strong>After {durationDays} days {durationHours} hours</strong>
+              {endMode === 'duration' && (
+                <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                  <Input
+                    name="dur-days"
+                    type="number"
+                    min={0}
+                    max={30}
+                    value={durationDays}
+                    onChange={(e) =>
+                      setDurationDays(Math.max(0, Math.min(30, Number(e.target.value) || 0)))
+                    }
+                    aria-label="Duration days"
+                    placeholder="Days"
+                  />
+                  <Input
+                    name="dur-hours"
+                    type="number"
+                    min={0}
+                    max={23}
+                    value={durationHours}
+                    onChange={(e) =>
+                      setDurationHours(Math.max(0, Math.min(23, Number(e.target.value) || 0)))
+                    }
+                    aria-label="Duration hours"
+                    placeholder="Hours"
+                  />
+                </div>
+              )}
+              <Helper>Min 5 minutes, max 30 days.</Helper>
+            </RadioCard>
+            <RadioCard $selected={endMode === 'specific'}>
+              <input
+                type="radio"
+                name="endMode"
+                value="specific"
+                checked={endMode === 'specific'}
+                onChange={() => setEndMode('specific')}
+              />
+              <strong>On a specific date</strong>
+              {endMode === 'specific' && (
+                <Input
+                  name="specific-end"
+                  type="datetime-local"
+                  value={specificEnd}
+                  onChange={(e) => setSpecificEnd(e.target.value)}
+                  aria-label="Specific end"
+                />
+              )}
+            </RadioCard>
+          </SubSection>
+        </WindowCard>
+      </Section>
+
+      <Section>
+        <SectionLabel>Your name</SectionLabel>
         <Input
-          id="dur"
-          type="number"
-          min={1}
-          max={168}
-          value={durationHours}
-          onChange={(e) => setDurationHours(Number(e.target.value) || 1)}
-        />
-      </Field>
-
-      <Field>
-        <Label htmlFor="creator">Your name</Label>
-        <Input
-          id="creator"
+          name="creator"
           value={creatorName}
           onChange={(e) => setCreatorName(e.target.value)}
           placeholder="Shown as 'Created by …'"
+          aria-label="Your name"
         />
-      </Field>
+      </Section>
 
-      {validationError && (
-        <HelpText role="alert">{validationError}</HelpText>
-      )}
-      {error && (
-        <FlashAlert type="danger" message={error.message} visible onClose={() => {}} />
-      )}
+      {validationError && <ErrorText role="alert">{validationError}</ErrorText>}
+      {error && <FlashAlert type="danger" message={error.message} visible onClose={() => {}} />}
 
       <Button type="submit" $variant="primary" $loading={isCreating} $loadingText="Creating…">
         Create poll
