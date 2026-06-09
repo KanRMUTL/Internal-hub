@@ -1,17 +1,28 @@
 ---
 type: meta
 title: 'Hot Cache'
-updated: 2026-06-08T00:35:00
+updated: 2026-06-09T16:30:00
 ---
 
 # Recent Context
 
 ## Last Updated
 
-2026-06-08 (early session). Search section in `MemberManagementModalModern` restructured as a proper section: lifted out of the `TitleBlock`, now its own `SearchSection` between Header and Divider. Adds an inline clear button (X) inside the input that only appears when there's a query, a result-count line below the input ("5 of 25 members matching 'ali'"), and a `Cmd/Ctrl+K` (also `/` from outside any input) keyboard shortcut to focus the search. Escape on the search input clears the query before falling back to closing the modal.
+2026-06-09. **Poll feature work has begun on `feature/poll`.** Task 1 (FSD scaffolding + model types) is committed as `0052356`. Task 2 (Dices import fix) is committed as `032c398`. **Baseline gate snapshot recorded** at [[Task: Poll build blocker baseline]] — `yarn build` passes; `yarn lint` and `yarn test:run` have **pre-existing failures in untouched files**. Future subagents should treat `yarn build` as the green light for fix-only work and not chase lint/test noise.
+
+## Baseline gate for `feature/poll` (read this if you hit lint/test failures)
+
+- `yarn build` — **PASS** (2.02s build, 7.31s total). Use this as the true green light.
+- `yarn lint` — FAIL. 8 errors, 15 warnings, all pre-existing. Errors: `useMotionConfig.ts` (6), `motionUtils.ts` (2), all `@typescript-eslint/no-explicit-any`. Warnings: `react-refresh/only-export-components` in 5 files.
+- `yarn test:run` — FAIL. 9 test files failing, 27 tests failing, all pre-existing. Root cause: `TypeError: performance.now is not a function` from the `motion` library running in jsdom; `src/test/setup.ts` doesn't polyfill `performance.now`. **None of the failures are in poll-scope files.**
+
+Full breakdown at [[Task: Poll build blocker baseline]]. Do not chase these in poll-feature tasks unless the failing file is in your task's `files:` list.
+
+## 2026-06-08 (early session). Search section in `MemberManagementModalModern` restructured as a proper section: lifted out of the `TitleBlock`, now its own `SearchSection` between Header and Divider. Adds an inline clear button (X) inside the input that only appears when there's a query, a result-count line below the input ("5 of 25 members matching 'ali'"), and a `Cmd/Ctrl+K` (also `/` from outside any input) keyboard shortcut to focus the search. Escape on the search input clears the query before falling back to closing the modal.
 
 ## Key Recent Facts
 
+- **Poll feature shipped (2026-06-09)**: top-level decision polls at `/polls` with a side-by-side vote + live results layout. Top-level Firestore collection `polls/` with `votes/` subcollection. Per-poll voter list (no auth), one vote per voter, creator picks transparent/anonymous at creation. See [[Module: poll]].
 - `internal-hub` is a React 19 + TypeScript + Vite SPA on Firebase, deployed to `internal-hub-1b94e`
 - The modern Direction 7 design system is the production theme (OKLCH palette, restrained teal-led neutrals)
 - **Recent spins overflow fix** (this session, latest): `FortuneHistoryListModern` no longer renders its own visual `Container` — it now returns a transparent `ScrollArea` (max-height + overflow only). Visual boundary (border, background, border-radius, padding) is owned by the parent `SideCard` in `RoomPage`. Same fix applied to `FortuneHistoryDataBoundary.SkeletonContainer`. The root cause was `width: 100%` + `padding: md` + `border: 1px` overflowing the 320px right column by 13px under the project's default `box-sizing: content-box`. **No box-sizing reset anywhere in `src/`** — this is a latent project-wide risk for any future nested-card pattern; do not introduce a global reset without auditing call sites first.
@@ -26,6 +37,11 @@ updated: 2026-06-08T00:35:00
 
 ## Recent Changes
 
+- **Poll feature end-to-end (this session)**:
+  - 30-task plan landed across 9 phases (scaffolding → services → hooks → UI → pages → E2E → wiki)
+  - Side-by-side vote + live results on `/polls/:id`
+  - Rooms / Polls nav tabs in the app shell
+  - Per-device voter identity (localStorage, scoped per poll)
 - **Recent spins width-overflow fix (this session, latest)**:
   - `FortuneHistoryListModern`: `Container` styled.div → `ScrollArea` (max-height + overflow + scrollbar only; no border/bg/radius/padding)
   - `FortuneHistoryDataBoundary.SkeletonContainer`: stripped border/bg/radius (kept `overflow: hidden`)

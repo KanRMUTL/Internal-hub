@@ -1,12 +1,28 @@
 ---
 type: meta
 title: 'Log'
-updated: 2026-06-08T00:35:00
+updated: 2026-06-09T16:30:00
 ---
 
 # Wiki Log
 
 Append-only chronological record. New entries go at the TOP.
+
+---
+
+## 2026-06-09 — Poll Feature End-to-End
+
+Spec → plan → 30-task TDD implementation → E2E + a11y + wiki. Top-level decision polls as a peer to rooms in the app shell. New routes: `/polls`, `/polls/:id`, `/polls/new`. New nav tab. See [[Module: poll]] for the module page; `docs/superpowers/specs/2026-06-08-poll-design.md` for the design; `docs/superpowers/plans/2026-06-08-poll.md` for the implementation plan.
+
+---
+
+## 2026-06-09 — Poll feature begins; baseline gate recorded | poll, build, baseline
+
+- **Branch:** `feature/poll` spun up from `master`.
+- **Task 1 (0052356)**: FSD scaffolding + model types for the poll feature. `feat(poll): add FSD scaffolding + model types`.
+- **Task 2 (032c398)**: Dices import dropped from `src/features/fortune/ui/WinnerModalModern.tsx`. `fix(fortune): drop unused Dices import (unblocks yarn build)`.
+- **Baseline gate snapshot** created: [[Task: Poll build blocker baseline]]. `yarn build` is the green light. `yarn lint` (8 errors, 15 warnings) and `yarn test:run` (9 files / 27 tests failing) have pre-existing failures in untouched files — root causes are `no-explicit-any` in `useMotionConfig.ts`/`motionUtils.ts` and an unpolyfilled `performance.now` in the jsdom test environment.
+- **Hot cache updated** with the baseline summary so future subagents don't re-investigate the same noise.
 
 ---
 
