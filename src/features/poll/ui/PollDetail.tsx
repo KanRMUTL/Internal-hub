@@ -1,31 +1,29 @@
 import { useState, useMemo } from 'react'
 import styled from 'styled-components'
 import { Button, FlashAlert, LiveRegion } from 'shared/ui'
+import { useTickingNow } from 'shared/hooks'
 import {
   usePoll,
   usePollVotes,
   useCastVote,
   useClosePoll,
-  useActiveVoter,
-  LAST_CREATOR_KEY,
 } from '../hooks'
 import { pollStatus } from '../model/pollStatus'
 import { PollStatusBadge } from './PollStatusBadge'
 import { OptionTile } from './OptionTile'
+import { OptionCheckbox } from './OptionCheckbox'
 import { OptionResult } from './OptionResult'
-import { VoterSelector } from './VoterSelector'
+import { DisplayNameInput } from './DisplayNameInput'
+import { ResultsEmptyState } from './ResultsEmptyState'
 import { ConfirmClosePollModal } from './ConfirmClosePollModal'
-import type { PollVote } from '../model/pollTypes'
+import type { PollStatus, PollVisibility, PollVote } from '../model/pollTypes'
 
 const Wrap = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: ${({ theme }) => theme.spacing.xl};
   align-items: start;
-
-  @media (max-width: 980px) {
-    grid-template-columns: 1fr;
-  }
+  @media (max-width: 980px) { grid-template-columns: 1fr; }
 `
 
 const Card = styled.section`
@@ -39,9 +37,9 @@ const Card = styled.section`
 `
 
 const TopBar = styled.div`
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto;
   align-items: center;
-  justify-content: space-between;
   gap: ${({ theme }) => theme.spacing.md};
   margin-bottom: ${({ theme }) => theme.spacing.sm};
 `
@@ -84,59 +82,51 @@ interface PollDetailProps {
   pollId: string
 }
 
-const safeStatus = (
-  poll: { startAt: string; endAt: string },
-  now: Date
-): 'scheduled' | 'open' | 'closed' => {
-  try {
-    return pollStatus(poll, now)
-  } catch {
-    return 'closed'
-  }
+const safeStatus = (poll: { startAt: string; endAt: string }, now: Date): PollStatus => {
+  try { return pollStatus(poll, now) } catch { return 'closed' as const }
+}
+
+const DISPLAY_NAME_LS_KEY = 'internal-hub/polls/displayName'
+
+// Decide which result variant to show, given the visibility rules and
+// the current runtime state. Returns the variant name OR 'results' (i.e.,
+// show the full results list — caller renders normally).
+const resultVariant = (
+  visibility: PollVisibility,
+  hasVoted: boolean,
+  status: PollStatus,
+): 'results' | 'vote-to-see' | 'hidden' | 'after-close' => {
+  if (visibility.when === 'hidden') return 'hidden'
+  if (visibility.when === 'after-vote' && !hasVoted) return 'vote-to-see'
+  if (visibility.when === 'after-close' && status !== 'closed') return 'after-close'
+  return 'results'
 }
 
 export const PollDetail = ({ pollId }: PollDetailProps) => {
   const { poll, loading, error } = usePoll(pollId)
-  const { votes, voteCount, voteCountByOption, myVote, voterIds } = usePollVotes(pollId)
-  const { activeVoterId, setActiveVoter } = useActiveVoter({
-    pollId,
-    voters: poll?.voters ?? [],
-  })
-
-  // Derive the poll status inline with the current Date — every re-render
-  // (including those triggered by Firestore pushing a new poll doc, e.g.
-  // when "End now" writes a new endAt) re-evaluates this with fresh "now",
-  // so the badge flips to Closed immediately on the same screen.
-  const status = poll ? safeStatus(poll, new Date()) : null
-
-  const activeVoter = useMemo(
-    () => (poll?.voters ?? []).find((v) => v.id === activeVoterId) ?? null,
-    [poll, activeVoterId]
+  const { votes, voteCount, voteCountByOption, myVote, hasVoted } = usePollVotes(pollId)
+  const now = useTickingNow()
+  const status = useMemo(
+    () => (poll ? safeStatus({ startAt: poll.timing.startAt, endAt: poll.timing.endAt }, now) : null),
+    [poll, now]
   )
-  const myExistingVote = activeVoterId ? myVote(activeVoterId) : undefined
 
-  const { cast, isCasting, error: castError } = useCastVote({
-    pollId,
-    status: status ?? 'scheduled',
-    existingVoterIds: voterIds,
-    voterId: activeVoterId ?? '',
-    voterName: activeVoter?.name ?? '',
+  const [displayName, setDisplayName] = useState<string>(() => {
+    try { return localStorage.getItem(DISPLAY_NAME_LS_KEY) ?? '' } catch { return '' }
   })
-
-  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null)
-
-  const activeCreator =
-    typeof localStorage !== 'undefined' ? localStorage.getItem(LAST_CREATOR_KEY) ?? '' : ''
-  const { close, isClosing } = useClosePoll({
-    pollId,
-    createdBy: poll?.createdBy ?? '',
-    activeCreator,
-  })
-
+  const [selectedOptionIds, setSelectedOptionIds] = useState<string[]>([])
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const [flash, setFlash] = useState<{ type: 'info' | 'success' | 'danger'; message: string } | null>(
-    null
-  )
+  const [flash, setFlash] = useState<{ type: 'danger' | 'success'; message: string } | null>(null)
+
+  const { cast, isCasting } = useCastVote({
+    pollId,
+    status: status ?? 'open',
+    singleChoice: poll?.singleChoice ?? true,
+    displayName: displayName || null,
+  })
+
+  const activeCreator = displayName || ''
+  const { close, isClosing } = useClosePoll({ pollId, createdBy: poll?.createdBy ?? '', activeCreator })
 
   if (loading) {
     return <Card aria-busy="true">Loading…</Card>
@@ -153,36 +143,25 @@ export const PollDetail = ({ pollId }: PollDetailProps) => {
     )
   }
 
-  const totalVoters = poll.voters.length
   const maxCount = Math.max(0, ...Object.values(voteCountByOption))
-  const voteDisabled =
-    isCasting ||
-    status !== 'open' ||
-    !activeVoterId ||
-    !selectedOptionId ||
-    Boolean(myExistingVote)
+  const variant = resultVariant(poll.visibility, hasVoted, status ?? 'open')
+  const resultsVisible = variant === 'results'
 
-  const voteTitle = voteDisabled
-    ? !activeVoterId
-      ? 'Pick who you are first'
-      : status !== 'open'
-        ? 'Voting is not open'
-        : myExistingVote
-          ? 'You have already voted'
-          : 'Pick an option'
-    : undefined
+  const toggleOption = (id: string) => {
+    setSelectedOptionIds((prev) =>
+      poll.singleChoice ? [id] : prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    )
+  }
 
   const handleVote = async () => {
-    if (!selectedOptionId) return
+    if (selectedOptionIds.length === 0) return
     try {
-      await cast(selectedOptionId)
-      setSelectedOptionId(null)
-      setFlash({ type: 'success', message: 'Vote recorded' })
+      await cast(selectedOptionIds)
+      setSelectedOptionIds([])
+      const count = selectedOptionIds.length
+      setFlash({ type: 'success', message: hasVoted ? 'Vote updated' : count > 1 ? `Vote recorded for ${count} options` : 'Vote recorded' })
     } catch (e) {
-      setFlash({
-        type: 'danger',
-        message: e instanceof Error ? e.message : 'Vote failed',
-      })
+      setFlash({ type: 'danger', message: e instanceof Error ? e.message : 'Vote failed' })
     }
   }
 
@@ -192,97 +171,118 @@ export const PollDetail = ({ pollId }: PollDetailProps) => {
       setConfirmOpen(false)
       setFlash({ type: 'success', message: 'Poll ended' })
     } catch (e) {
-      setFlash({
-        type: 'danger',
-        message: e instanceof Error ? e.message : 'Could not end poll',
-      })
+      setFlash({ type: 'danger', message: e instanceof Error ? e.message : 'Could not end poll' })
     }
   }
 
-  // Surface cast errors as flash messages too (e.g. ref-guard from useCastVote).
-  const flashFromError = castError
-    ? { type: 'danger' as const, message: castError.message }
-    : null
-  const activeFlash = flash ?? flashFromError
+  const voteDisabled = isCasting || status !== 'open' || selectedOptionIds.length === 0
+
+  const voteButtonLabel = isCasting
+    ? 'Voting…'
+    : selectedOptionIds.length > 1
+      ? `Vote for ${selectedOptionIds.length}`
+      : hasVoted ? 'Change vote' : 'Vote'
 
   return (
     <>
       <Card>
         <TopBar>
-          <PollStatusBadge status={status ?? 'scheduled'} />
-          <Footnote>
-            {status === 'open' && 'Open for voting'}
-            {status === 'scheduled' && 'Starts soon'}
-            {status === 'closed' && 'Voting closed'}
-          </Footnote>
+          <div>
+            <PollStatusBadge status={status ?? 'open'} />
+            <Footnote>
+              {status === 'open' && 'Open for voting'}
+              {status === 'scheduled' && 'Starts soon'}
+              {status === 'closed' && 'Voting closed'}
+            </Footnote>
+          </div>
+          <DisplayNameInput value={displayName} onChange={setDisplayName} />
         </TopBar>
         <Question>{poll.question}</Question>
       </Card>
 
       <Wrap>
         <Card>
-          <VoterSelector
-            id="voter"
-            voters={poll.voters}
-            activeVoterId={activeVoterId}
-            onChange={setActiveVoter}
-          />
-          <Options role="radiogroup" aria-label="Poll options">
-            {poll.options.map((o) => (
-              <OptionTile
-                key={o.id}
-                option={o}
-                isSelected={selectedOptionId === o.id || myExistingVote?.optionId === o.id}
-                isDisabled={Boolean(myExistingVote) || status !== 'open'}
-                onSelect={() => setSelectedOptionId(o.id)}
-              />
-            ))}
+          <Options
+            role={poll.singleChoice ? 'radiogroup' : 'group'}
+            aria-label={poll.singleChoice ? 'Poll options' : 'Poll options (multi-choice)'}
+          >
+            {poll.options.map((o) => {
+              const isSelected =
+                selectedOptionIds.includes(o.id) || (myVote?.optionIds.includes(o.id) ?? false)
+              const isLocked = hasVoted && !selectedOptionIds.includes(o.id)
+              const optionDisabled = isLocked || status !== 'open'
+              return poll.singleChoice ? (
+                <OptionTile
+                  key={o.id}
+                  option={o}
+                  isSelected={isSelected}
+                  isDisabled={optionDisabled}
+                  onSelect={() => !optionDisabled && toggleOption(o.id)}
+                />
+              ) : (
+                <OptionCheckbox
+                  key={o.id}
+                  option={o}
+                  isChecked={isSelected}
+                  isDisabled={optionDisabled}
+                  onToggle={() => !optionDisabled && toggleOption(o.id)}
+                />
+              )
+            })}
           </Options>
-          {myExistingVote && (
+          {myVote && (
             <Footnote>
-              You voted: {poll.options.find((o) => o.id === myExistingVote.optionId)?.label}
+              You voted: {myVote.optionIds
+                .map((id) => poll.options.find((o) => o.id === id)?.label)
+                .filter(Boolean)
+                .join(', ')}
             </Footnote>
           )}
           <Button
             $variant="primary"
             disabled={voteDisabled}
             onClick={handleVote}
-            title={voteTitle}
-            $loading={isCasting}
-            $loadingText="Voting…"
+            title={
+              voteDisabled
+                ? status !== 'open' ? 'Voting is not open' : 'Pick an option'
+                : undefined
+            }
           >
-            {isCasting ? 'Voting…' : 'Vote'}
+            {voteButtonLabel}
           </Button>
         </Card>
 
-        <Card aria-label="Live results">
-          <Results>
-            {poll.options.map((o) => {
-              const count = voteCountByOption[o.id] ?? 0
-              const voters =
-                poll.visibility === 'transparent' ? votes.filter((v) => v.optionId === o.id) : []
-              return (
-                <OptionResult
-                  key={o.id}
-                  option={o}
-                  voteCount={count}
-                  totalVotes={voteCount}
-                  isLeading={count > 0 && count === maxCount}
-                  isAnonymous={poll.visibility === 'anonymous'}
-                  voters={voters as PollVote[]}
-                />
-              )
-            })}
-          </Results>
-          <Footnote>
-            {voteCount} of {totalVoters} voted
-          </Footnote>
+        <Card aria-label="Results">
+          {resultsVisible ? (
+            <>
+              <Results>
+                {poll.options.map((o) => {
+                  const count = voteCountByOption[o.id] ?? 0
+                  const optionVoters = votes.filter((v) => v.optionIds.includes(o.id))
+                  return (
+                    <OptionResult
+                      key={o.id}
+                      option={o}
+                      voteCount={count}
+                      totalVotes={voteCount}
+                      isLeading={count > 0 && count === maxCount}
+                      showVoters={poll.visibility.showVoters}
+                      voters={optionVoters as PollVote[]}
+                    />
+                  )
+                })}
+              </Results>
+              {voteCount > 0 && <Footnote>{voteCount} voted</Footnote>}
+            </>
+          ) : (
+            <ResultsEmptyState variant={variant} />
+          )}
         </Card>
       </Wrap>
 
       {activeCreator && activeCreator === poll.createdBy && status !== 'closed' && (
         <BottomBar>
-          <Button $variant="danger" onClick={() => setConfirmOpen(true)}>
+          <Button $variant="secondary" onClick={() => setConfirmOpen(true)}>
             End now
           </Button>
         </BottomBar>
@@ -295,17 +295,8 @@ export const PollDetail = ({ pollId }: PollDetailProps) => {
         onCancel={() => setConfirmOpen(false)}
       />
 
-      <LiveRegion message={activeFlash?.message ?? ''} />
-      {activeFlash && (
-        <FlashAlert
-          type={activeFlash.type}
-          message={activeFlash.message}
-          visible
-          onClose={() => {
-            setFlash(null)
-          }}
-        />
-      )}
+      <LiveRegion message={flash?.message ?? ''} />
+      {flash && <FlashAlert type={flash.type} message={flash.message} visible onClose={() => setFlash(null)} />}
     </>
   )
 }

@@ -1,5 +1,7 @@
 export type PollChoiceMode = 'single' | 'multi'
 
+export type PollStatus = 'scheduled' | 'open' | 'closed'
+
 export type PollVisibilityWhen = 'live' | 'after-vote' | 'hidden' | 'after-close'
 
 export interface PollVisibility {
