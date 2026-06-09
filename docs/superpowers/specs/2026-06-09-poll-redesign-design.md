@@ -222,18 +222,17 @@ export const castVote = async ({ pollId, deviceIdHash, optionIds, displayName }:
 | `usePollList` | unchanged | `() → { polls, loading, error, retry, retryCount, partition }` |
 | `usePollVotes` | **modified** | `(pollId) → { votes, loading, error, voteCount, voteCountByOption, myVote, hasVoted, deviceHashes }` — `myVote` is now no-arg; `hasVoted` is derived |
 | `useCreatePoll` | unchanged | `() → { createPoll, isCreating, error }` |
-| `useCastVote` | **modified** | `({ pollId, status, hasVoted, singleChoice, displayName }) → { cast, isCasting, error }` — `cast(optionIds[])` |
+| `useCastVote` | **modified** | `({ pollId, status, singleChoice, displayName }) → { cast, isCasting, error }` — `cast(optionIds[])` |
 | `useClosePoll` | unchanged | `({ pollId, createdBy, activeCreator }) → { close, isClosing, error }` |
 | `useActiveVoter` | **deleted** | — |
 | `useDeviceId` (shared) | **new** | `() → string` |
 
-`useCastVote` guards:
+`useCastVote` guards (only the necessary ones):
 - `status !== 'open'` → refuse with "Poll is {status} and not open for voting"
-- `hasVoted === true` → refuse with "You have already voted" (re-vote is allowed by the service but blocked here to enforce "one vote per device per poll" at the UX level — the service can be called directly to overwrite; we lock at the hook layer)
 - For singleChoice: `optionIds.length !== 1` → refuse
 - For multiChoice: `optionIds.length === 0` → refuse
 
-Re-vote UX: the "Change vote" affordance (post-vote) re-calls `cast()` with the new selection. The hook's `hasVoted` guard makes this fail; the fix is to allow re-vote in the post-vote state by exposing a `reCast` variant or by checking `myVote !== undefined` (allow re-vote) vs `!hasVoted` (block first vote). Simpler: **drop the `hasVoted` guard from the hook**; the doc overwrite is idempotent, and the UI surfaces "You voted: X" + "Change vote" affordance. First-vote and re-vote use the same `cast` path. (Decision noted here: the spec's earlier draft had the guard, but it's an anti-UX for changeable votes.)
+Re-vote UX: the "Change vote" affordance (post-vote) re-calls `cast()` with the new selection. The Firestore doc id matches `deviceIdHash`, so the write overwrites the existing vote (idempotent). The hook does NOT block re-vote — first-vote and re-vote use the same `cast` path. The `hasVoted` arg was removed from the hook signature for this reason. The UI surfaces "You voted: X" + "Change vote" affordance to make the re-vote path discoverable.
 
 ## Components
 
