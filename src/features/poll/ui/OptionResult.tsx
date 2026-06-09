@@ -62,18 +62,11 @@ interface OptionResultProps {
   voteCount: number
   totalVotes: number
   isLeading: boolean
-  isAnonymous: boolean
+  showVoters: boolean
   voters: PollVote[]
 }
 
-export const OptionResult = ({
-  option,
-  voteCount,
-  totalVotes,
-  isLeading,
-  isAnonymous,
-  voters,
-}: OptionResultProps) => {
+export const OptionResult = ({ option, voteCount, totalVotes, isLeading, showVoters, voters }: OptionResultProps) => {
   const percent = totalVotes > 0 ? (voteCount / totalVotes) * 100 : 0
   const ariaLabel = `${option.label}, ${voteCount} ${voteCount === 1 ? 'vote' : 'votes'}, ${Math.round(percent)} percent${isLeading ? ', leading' : ''}`
   return (
@@ -85,13 +78,16 @@ export const OptionResult = ({
       <Track>
         <Fill $width={percent} $isLeading={isLeading} aria-hidden="true" />
       </Track>
-      {!isAnonymous && voters.length > 0 && (
+      {showVoters && voters.length > 0 && (
         <Rail aria-label={`Voters who picked ${option.label}`}>
-          {voters.map((v) => (
-            <li key={v.voterId} aria-label={`${v.voterName} voted for ${option.label}`}>
-              <MemberChipModern name={v.voterName} color={memberAvatarBackground(v.voterName)} isActive />
-            </li>
-          ))}
+          {voters.map((v) => {
+            const displayName = v.displayName ?? 'Anonymous'
+            return (
+              <li key={v.id} aria-label={`${displayName} voted for ${option.label}`}>
+                <MemberChipModern name={displayName} color={memberAvatarBackground(displayName)} isActive />
+              </li>
+            )
+          })}
         </Rail>
       )}
     </Row>
