@@ -138,11 +138,19 @@ export const PollDetail = ({ pollId }: PollDetailProps) => {
     null
   )
 
-  if (loading || !poll) {
+  if (loading) {
     return <Card aria-busy="true">Loading…</Card>
   }
   if (error) {
     return <Card role="alert">Failed to load poll.</Card>
+  }
+  if (!poll) {
+    return (
+      <Card role="alert" aria-label="Poll not found">
+        <h2 style={{ margin: 0 }}>Poll not found</h2>
+        <Footnote>This poll doesn’t exist or has been deleted.</Footnote>
+      </Card>
+    )
   }
 
   const totalVoters = poll.voters.length
