@@ -103,11 +103,11 @@ export const PollDetail = ({ pollId }: PollDetailProps) => {
     voters: poll?.voters ?? [],
   })
 
-  const now = useMemo(() => new Date(), [])
-  const status = useMemo(
-    () => (poll ? safeStatus(poll, now) : null),
-    [poll, now]
-  )
+  // Derive the poll status inline with the current Date — every re-render
+  // (including those triggered by Firestore pushing a new poll doc, e.g.
+  // when "End now" writes a new endAt) re-evaluates this with fresh "now",
+  // so the badge flips to Closed immediately on the same screen.
+  const status = poll ? safeStatus(poll, new Date()) : null
 
   const activeVoter = useMemo(
     () => (poll?.voters ?? []).find((v) => v.id === activeVoterId) ?? null,

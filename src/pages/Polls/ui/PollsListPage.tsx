@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import styled from 'styled-components'
 import { Link, useLocation } from 'react-router-dom'
 import { collection, onSnapshot, query, type DocumentData, type Query } from 'firebase/firestore'
 import { DataBoundary, LiveRegion } from 'shared/ui'
+import { useTickingNow } from 'shared/hooks'
 import { usePageHeader } from 'widgets/Layout'
 import { usePollList, POLL_COLLECTION } from 'features/poll'
 import { PollList } from 'features/poll/ui'
@@ -87,7 +88,7 @@ export const PollsListPage = () => {
     }
   }, [location.state])
 
-  const now = useMemo(() => new Date(), [])
+  const now = useTickingNow()
 
   return (
     <main id="main-content" role="main">
