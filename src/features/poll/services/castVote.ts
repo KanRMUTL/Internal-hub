@@ -18,8 +18,8 @@ interface CastVoteArgs {
  * would have.
  */
 export const castVote = async ({ pollId, voterId, voterName, optionId }: CastVoteArgs): Promise<void> => {
-  collection(db, POLL_COLLECTION, pollId, POLL_VOTES_COLLECTION)
-  const voteRef = doc(db, POLL_VOTES_COLLECTION, voterId)
+  const votesCol = collection(db, POLL_COLLECTION, pollId, POLL_VOTES_COLLECTION)
+  const voteRef = doc(votesCol, voterId)
   const vote: Omit<PollVote, 'id'> = {
     voterId,
     voterName,

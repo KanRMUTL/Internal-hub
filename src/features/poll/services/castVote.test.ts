@@ -30,7 +30,7 @@ describe('castVote', () => {
   it('writes a vote doc under the poll votes subcollection, keyed by voterId', async () => {
     await castVote(args)
     expect(collection).toHaveBeenCalledWith({}, POLL_COLLECTION, args.pollId, POLL_VOTES_COLLECTION)
-    expect(doc).toHaveBeenCalledWith(expect.anything(), POLL_VOTES_COLLECTION, args.voterId)
+    expect(doc).toHaveBeenCalledWith({ id: 'mock-col' }, args.voterId)
   })
 
   it('persists voterId, voterName, optionId, and a castAt timestamp', async () => {
