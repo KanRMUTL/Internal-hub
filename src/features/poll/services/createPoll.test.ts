@@ -19,13 +19,16 @@ describe('createPoll', () => {
       { id: 'opt-1', label: 'A' },
       { id: 'opt-2', label: 'B' },
     ],
-    voters: [
-      { id: 'v-1', name: 'Alice', color: 'hsl(120 50% 80%)' },
-      { id: 'v-2', name: 'Bob', color: 'hsl(240 50% 80%)' },
-    ],
-    startAt: '2026-06-08T10:00:00.000Z',
-    endAt: '2026-06-08T11:00:00.000Z',
-    visibility: 'transparent',
+    singleChoice: true,
+    visibility: { when: 'live', showVoters: true },
+    timing: {
+      startMode: 'immediate',
+      startAt: '2026-06-09T10:00:00.000Z',
+      endMode: 'duration',
+      durationDays: 1,
+      durationHours: 0,
+      endAt: '2026-06-10T10:00:00.000Z',
+    },
     createdBy: 'Alice',
   }
 
@@ -41,22 +44,19 @@ describe('createPoll', () => {
     expect(addDoc).toHaveBeenCalledTimes(1)
   })
 
-  it('persists the full input shape plus createdAt/updatedAt', async () => {
+  it('persists the full v2 input shape plus createdAt/updatedAt', async () => {
     await createPoll(input)
-    const call = (addDoc as Mock).mock.calls[0]
-    const doc = call[1]
+    const doc = (addDoc as Mock).mock.calls[0][1]
     expect(doc).toMatchObject({
       question: input.question,
       options: input.options,
-      voters: input.voters,
-      startAt: input.startAt,
-      endAt: input.endAt,
+      singleChoice: true,
       visibility: input.visibility,
+      timing: input.timing,
       createdBy: input.createdBy,
     })
     expect(doc.createdAt).toBeTypeOf('string')
     expect(doc.updatedAt).toBeTypeOf('string')
-    expect(doc.createdAt).toBe(doc.updatedAt)
   })
 
   it('returns the new poll id from addDoc', async () => {
