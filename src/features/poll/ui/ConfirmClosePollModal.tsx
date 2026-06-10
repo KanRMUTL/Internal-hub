@@ -25,7 +25,7 @@ const Backdrop = styled.div`
 
 const Dialog = styled.div`
   background: ${({ theme }) => theme.background.surface};
-  border: 1px solid ${({ theme }) => theme.colors.grey[200]};
+  border: 1px solid ${({ theme }) => theme.colors.border.subtle};
   border-radius: ${({ theme }) => theme.borderRadius.lg};
   box-shadow: ${({ theme }) => theme.shadow.modal};
   width: 100%;
@@ -63,12 +63,7 @@ const Actions = styled.div`
   gap: ${({ theme }) => theme.spacing.sm};
 `
 
-export const ConfirmClosePollModal = ({
-  open,
-  isClosing,
-  onConfirm,
-  onCancel,
-}: ConfirmClosePollModalProps) => {
+export const ConfirmClosePollModal = ({ open, isClosing, onConfirm, onCancel }: ConfirmClosePollModalProps) => {
   // Lock body scroll while the modal is open, and close on Escape.
   useEffect(() => {
     if (!open) return
@@ -106,9 +101,7 @@ export const ConfirmClosePollModal = ({
           aria-describedby="confirm-close-body"
         >
           <Title id="confirm-close-title">End this poll now?</Title>
-          <Body id="confirm-close-body">
-            No more votes will be accepted. This can&rsquo;t be undone.
-          </Body>
+          <Body id="confirm-close-body">No more votes will be accepted. This can&rsquo;t be undone.</Body>
           <Actions>
             <Button $variant="secondary" onClick={onCancel} disabled={isClosing}>
               Keep open
@@ -127,6 +120,6 @@ export const ConfirmClosePollModal = ({
         </Dialog>
       </FocusTrap>
     </Backdrop>,
-    document.body,
+    document.body
   )
 }

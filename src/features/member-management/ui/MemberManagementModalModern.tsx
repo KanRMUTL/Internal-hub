@@ -41,7 +41,7 @@ const Dialog = styled(motion.div)<{ $inert?: boolean }>`
   display: flex;
   flex-direction: column;
   background: ${({ theme }) => theme.background.surface};
-  border: 1px solid ${({ theme }) => theme.colors.grey[100]};
+  border: 1px solid ${({ theme }) => theme.colors.border.subtle};
   border-radius: ${({ theme }) => theme.borderRadius.xl};
   box-shadow: ${({ theme }) => theme.shadow.modal};
   overflow: hidden;
