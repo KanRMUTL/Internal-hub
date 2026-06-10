@@ -1,2 +1,2 @@
-export { default } from './Typography'
-export { type TypogaphyProps } from './Typography'
+export { default, type TypogaphyProps } from './Typography'
+export { default as Count, type CountProps } from './Count'

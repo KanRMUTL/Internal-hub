@@ -1,6 +1,7 @@
 import styled from 'styled-components'
 import { MemberChipModern } from 'features/member-management'
 import { ProgressBar } from 'shared/ui'
+import { Count } from 'shared/ui/Typography'
 import type { PollOption, PollVote } from '../model/pollTypes'
 
 const Row = styled.li`
@@ -21,12 +22,6 @@ const Label = styled.span<{ $isLeading: boolean }>`
   font-size: ${({ theme }) => theme.fontSizes.base};
   font-weight: ${({ theme, $isLeading }) => ($isLeading ? theme.fontWeight.semibold : theme.fontWeight.normal)};
   color: ${({ theme }) => theme.text};
-`
-
-const Count = styled.span`
-  font-size: ${({ theme }) => theme.fontSizes.caption};
-  color: ${({ theme }) => theme.colors.grey[500]};
-  font-variant-numeric: tabular-nums;
 `
 
 const Rail = styled.ul`
@@ -54,7 +49,9 @@ export const OptionResult = ({ option, voteCount, totalVotes, isLeading, showVot
     <Row aria-label={ariaLabel}>
       <TopLine>
         <Label $isLeading={isLeading}>{option.label}</Label>
-        <Count>{voteCount}</Count>
+        <Count $size="caption" $color="grey">
+          {voteCount}
+        </Count>
       </TopLine>
       <ProgressBar value={percent} $tone={isLeading ? 'brand' : 'neutral'} aria-label={ariaLabel} />
       {showVoters && voters.length > 0 && (

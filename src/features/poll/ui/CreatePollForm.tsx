@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react'
 import styled from 'styled-components'
 import { useNavigate } from 'react-router-dom'
 import { Button, Input, FlashAlert } from 'shared/ui'
+import { Count } from 'shared/ui/Typography'
 import { useCreatePoll } from '../hooks'
 import { MAX_OPTIONS, MIN_OPTIONS, MAX_QUESTION_LENGTH } from '../config/pollConstants'
 import type {
@@ -39,12 +40,6 @@ const Helper = styled.p`
   color: ${({ theme }) => theme.colors.grey[500]};
 `
 
-const Counter = styled.span`
-  font-size: ${({ theme }) => theme.fontSizes.caption};
-  color: ${({ theme }) => theme.colors.grey[500]};
-  font-variant-numeric: tabular-nums;
-`
-
 const RadioCards = styled.div`
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -59,8 +54,7 @@ const RadioCard = styled.label<{ $selected: boolean }>`
   flex-direction: column;
   gap: ${({ theme }) => theme.spacing.xs};
   padding: ${({ theme }) => theme.spacing.md};
-  border: 1px solid
-    ${({ theme, $selected }) => ($selected ? theme.colors.interactive : theme.colors.grey[200])};
+  border: 1px solid ${({ theme, $selected }) => ($selected ? theme.colors.interactive : theme.colors.grey[200])};
   border-radius: ${({ theme }) => theme.borderRadius.md};
   background: ${({ theme, $selected }) => ($selected ? theme.colors.hover : theme.background.surface)};
   cursor: pointer;
@@ -115,9 +109,7 @@ const ErrorText = styled.p`
 `
 
 const newId = () =>
-  typeof crypto !== 'undefined' && 'randomUUID' in crypto
-    ? crypto.randomUUID()
-    : Math.random().toString(36).slice(2)
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : Math.random().toString(36).slice(2)
 
 interface CreatePollFormProps {
   onCreated?: (id: string) => void
@@ -154,10 +146,8 @@ export const CreatePollForm = ({ onCreated }: CreatePollFormProps = {}) => {
   const [creatorName, setCreatorName] = useState('')
   const [validationError, setValidationError] = useState<string | null>(null)
 
-  const addOption = () =>
-    options.length < MAX_OPTIONS && setOptions((o) => [...o, { id: newId(), label: '' }])
-  const removeOption = (id: string) =>
-    options.length > MIN_OPTIONS && setOptions((o) => o.filter((x) => x.id !== id))
+  const addOption = () => options.length < MAX_OPTIONS && setOptions((o) => [...o, { id: newId(), label: '' }])
+  const removeOption = (id: string) => options.length > MIN_OPTIONS && setOptions((o) => o.filter((x) => x.id !== id))
   const updateOption = (id: string, label: string) =>
     setOptions((o) => o.map((x) => (x.id === id ? { ...x, label } : x)))
 
@@ -166,14 +156,11 @@ export const CreatePollForm = ({ onCreated }: CreatePollFormProps = {}) => {
       e.preventDefault()
       setValidationError(null)
       const trimmedQ = question.trim()
-      const cleanOptions = options
-        .map((o) => ({ ...o, label: o.label.trim() }))
-        .filter((o) => o.label.length > 0)
+      const cleanOptions = options.map((o) => ({ ...o, label: o.label.trim() })).filter((o) => o.label.length > 0)
       if (trimmedQ.length === 0) return setValidationError('Question is required')
       if (trimmedQ.length > MAX_QUESTION_LENGTH)
         return setValidationError(`Question is too long (max ${MAX_QUESTION_LENGTH})`)
-      if (cleanOptions.length < MIN_OPTIONS)
-        return setValidationError(`Add at least ${MIN_OPTIONS} options`)
+      if (cleanOptions.length < MIN_OPTIONS) return setValidationError(`Add at least ${MIN_OPTIONS} options`)
       if (!creatorName.trim()) return setValidationError('Your name is required')
 
       const now = new Date()
@@ -268,9 +255,9 @@ export const CreatePollForm = ({ onCreated }: CreatePollFormProps = {}) => {
           autoFocus
           aria-describedby="q-counter"
         />
-        <Counter id="q-counter">
+        <Count id="q-counter">
           {question.length} / {MAX_QUESTION_LENGTH}
-        </Counter>
+        </Count>
       </Section>
 
       <Section>
@@ -326,12 +313,7 @@ export const CreatePollForm = ({ onCreated }: CreatePollFormProps = {}) => {
           ))}
         </Repeater>
         <div>
-          <Button
-            type="button"
-            $variant="secondary"
-            onClick={addOption}
-            disabled={options.length >= MAX_OPTIONS}
-          >
+          <Button type="button" $variant="secondary" onClick={addOption} disabled={options.length >= MAX_OPTIONS}>
             + Add option
           </Button>
         </div>
@@ -361,13 +343,11 @@ export const CreatePollForm = ({ onCreated }: CreatePollFormProps = {}) => {
             disabled={visibilityWhen === 'hidden'}
             onChange={(e) => setShowVoters(e.target.checked)}
             aria-describedby={visibilityWhen === 'hidden' ? 'show-voters-help' : undefined}
-          />
-          {' '}Show who voted
+          />{' '}
+          Show who voted
         </label>
         {visibilityWhen === 'hidden' && (
-          <Helper id="show-voters-help">
-            Hidden polls don't show results, so showing who voted has no effect.
-          </Helper>
+          <Helper id="show-voters-help">Hidden polls don't show results, so showing who voted has no effect.</Helper>
         )}
       </Section>
 
@@ -418,7 +398,9 @@ export const CreatePollForm = ({ onCreated }: CreatePollFormProps = {}) => {
                 checked={endMode === 'duration'}
                 onChange={() => setEndMode('duration')}
               />
-              <strong>After {durationDays} days {durationHours} hours</strong>
+              <strong>
+                After {durationDays} days {durationHours} hours
+              </strong>
               {endMode === 'duration' && (
                 <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
                   <Input
@@ -427,9 +409,7 @@ export const CreatePollForm = ({ onCreated }: CreatePollFormProps = {}) => {
                     min={0}
                     max={30}
                     value={durationDays}
-                    onChange={(e) =>
-                      setDurationDays(Math.max(0, Math.min(30, Number(e.target.value) || 0)))
-                    }
+                    onChange={(e) => setDurationDays(Math.max(0, Math.min(30, Number(e.target.value) || 0)))}
                     aria-label="Duration days"
                     placeholder="Days"
                   />
@@ -439,9 +419,7 @@ export const CreatePollForm = ({ onCreated }: CreatePollFormProps = {}) => {
                     min={0}
                     max={23}
                     value={durationHours}
-                    onChange={(e) =>
-                      setDurationHours(Math.max(0, Math.min(23, Number(e.target.value) || 0)))
-                    }
+                    onChange={(e) => setDurationHours(Math.max(0, Math.min(23, Number(e.target.value) || 0)))}
                     aria-label="Duration hours"
                     placeholder="Hours"
                   />
