@@ -56,7 +56,6 @@ export const PollsListPage = () => {
   const { setSlots, clearSlots } = usePageHeader()
   const location = useLocation()
   const [voteCounts, setVoteCounts] = useState<Record<string, number>>({})
-  const [totalVoters, setTotalVoters] = useState<Record<string, number>>({})
   const [announce, setAnnounce] = useState('')
 
   useEffect(() => {
@@ -71,7 +70,6 @@ export const PollsListPage = () => {
       const q: Query<DocumentData> = query(collection(db, POLL_COLLECTION, p.id, 'votes'))
       return onSnapshot(q, (snap) => {
         setVoteCounts((prev) => ({ ...prev, [p.id]: snap.size }))
-        setTotalVoters((prev) => ({ ...prev, [p.id]: p.voters.length }))
       })
     })
     return () => {
@@ -102,7 +100,7 @@ export const PollsListPage = () => {
           loadingMessage="Loading polls…"
           errorMessage="Failed to load polls."
         >
-          <PollList polls={polls} voteCounts={voteCounts} totalVoters={totalVoters} now={now} />
+          <PollList polls={polls} voteCounts={voteCounts} now={now} />
         </DataBoundary>
         <Cta to="/polls/new" aria-label="Create a new poll">
           + New poll

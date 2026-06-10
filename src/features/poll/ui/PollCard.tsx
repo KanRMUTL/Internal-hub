@@ -53,17 +53,16 @@ interface PollCardProps {
   poll: Poll
   status: PollStatus
   voteCount: number
-  totalVoters: number
   now: Date
 }
 
-export const PollCard = ({ poll, status, voteCount, totalVoters, now }: PollCardProps) => {
+export const PollCard = ({ poll, status, voteCount, now }: PollCardProps) => {
   const timeCopy =
     status === 'open'
-      ? `Ends ${formatTimeRemaining(new Date(poll.endAt), now)}`
+      ? `Ends ${formatTimeRemaining(new Date(poll.timing.endAt), now)}`
       : status === 'scheduled'
-        ? `Starts ${formatTimeRemaining(new Date(poll.startAt), now)}`
-        : `Closed ${formatAbsolute(new Date(poll.endAt))}`
+        ? `Starts ${formatTimeRemaining(new Date(poll.timing.startAt), now)}`
+        : `Closed ${formatAbsolute(new Date(poll.timing.endAt))}`
 
   return (
     <Card to={`/polls/${poll.id}`} aria-label={`Open poll: ${poll.question}`}>
@@ -72,7 +71,7 @@ export const PollCard = ({ poll, status, voteCount, totalVoters, now }: PollCard
         <PollStatusBadge status={status} />
       </Header>
       <Meta>
-        <span>{voteCount} of {totalVoters} voted</span>
+        <span>{voteCount} {voteCount === 1 ? 'vote' : 'votes'}</span>
         <span>{timeCopy}</span>
       </Meta>
     </Card>

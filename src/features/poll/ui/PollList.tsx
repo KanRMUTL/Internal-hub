@@ -22,7 +22,6 @@ const SectionHeader = styled.h2`
 interface PollListProps {
   polls: Poll[]
   voteCounts: Record<string, number>
-  totalVoters: Record<string, number>
   now: Date
 }
 
@@ -32,7 +31,7 @@ const groups: { key: PollStatus; label: string }[] = [
   { key: 'closed', label: 'Closed' },
 ]
 
-export const PollList = ({ polls, voteCounts, totalVoters, now }: PollListProps) => {
+export const PollList = ({ polls, voteCounts, now }: PollListProps) => {
   if (polls.length === 0) {
     return <EmptyState title="No polls yet" description="Create your first one to start a vote." />
   }
@@ -58,7 +57,6 @@ export const PollList = ({ polls, voteCounts, totalVoters, now }: PollListProps)
                 poll={p}
                 status={key}
                 voteCount={voteCounts[p.id] ?? 0}
-                totalVoters={totalVoters[p.id] ?? p.voters.length}
                 now={now}
               />
             ))}

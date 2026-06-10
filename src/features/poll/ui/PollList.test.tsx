@@ -13,10 +13,16 @@ const mk = (id: string, over: Partial<Poll> = {}): Poll => ({
   id,
   question: `q-${id}`,
   options: [{ id: 'o1', label: 'A' }, { id: 'o2', label: 'B' }],
-  voters: [{ id: 'v1', name: 'Alice', color: 'hsl(0 50% 80%)' }],
-  startAt: '2026-06-08T10:00:00.000Z',
-  endAt: '2026-06-08T11:00:00.000Z',
-  visibility: 'transparent',
+  singleChoice: true,
+  visibility: { when: 'live', showVoters: true },
+  timing: {
+    startMode: 'immediate',
+    startAt: '2026-06-08T10:00:00.000Z',
+    endMode: 'duration',
+    durationDays: 0,
+    durationHours: 1,
+    endAt: '2026-06-08T11:00:00.000Z',
+  },
   createdBy: 'Alice',
   createdAt: '2026-06-08T09:00:00.000Z',
   updatedAt: '2026-06-08T09:00:00.000Z',
@@ -27,21 +33,20 @@ const now = new Date('2026-06-08T10:30:00.000Z')
 
 describe('PollList', () => {
   it('renders the empty state when the list is empty', () => {
-    wrap(<PollList polls={[]} voteCounts={{}} totalVoters={{}} now={now} />)
+    wrap(<PollList polls={[]} voteCounts={{}} now={now} />)
     expect(screen.getByText(/No polls yet/)).toBeInTheDocument()
   })
 
   it('renders an Open / Scheduled / Closed section per non-empty group', () => {
     const polls = {
       open: mk('a'),
-      scheduled: mk('b', { startAt: '2026-06-09T10:00:00.000Z', endAt: '2026-06-09T11:00:00.000Z' }),
-      closed: mk('c', { endAt: '2026-06-08T09:30:00.000Z' }),
+      scheduled: mk('b', { timing: { startMode: 'scheduled', startAt: '2026-06-09T10:00:00.000Z', endMode: 'duration', durationDays: 0, durationHours: 1, endAt: '2026-06-09T11:00:00.000Z' } }),
+      closed: mk('c', { timing: { startMode: 'immediate', startAt: '2026-06-08T09:00:00.000Z', endMode: 'duration', durationDays: 0, durationHours: 1, endAt: '2026-06-08T09:30:00.000Z' } }),
     }
     wrap(
       <PollList
         polls={[polls.open, polls.scheduled, polls.closed]}
         voteCounts={{ a: 1, b: 0, c: 2 }}
-        totalVoters={{ a: 5, b: 5, c: 5 }}
         now={now}
       />
     )
@@ -59,7 +64,6 @@ describe('PollList', () => {
       <PollList
         polls={[polls.open!]}
         voteCounts={{ a: 1 }}
-        totalVoters={{ a: 5 }}
         now={now}
       />
     )
