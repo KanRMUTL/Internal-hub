@@ -32,7 +32,7 @@ const Card = styled(motion.div)<{ $variant: RoomVariant }>`
   cursor: pointer;
   color: ${({ theme }) => theme.text};
   background: ${({ theme }) => theme.background.surface};
-  border: 1px solid ${({ theme }) => theme.colors.grey[100]};
+  border: 1px solid ${({ theme }) => theme.colors.border.subtle};
   border-radius: ${({ theme }) => theme.borderRadius.lg};
   transition: border-color 180ms ${({ theme }) => theme.motion.easing.easeOut};
 

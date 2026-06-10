@@ -67,7 +67,7 @@ const HeroCard = styled.section`
   position: relative;
   padding: ${({ theme }) => theme.spacing['3xl']} ${({ theme }) => theme.spacing.lg};
   background: ${({ theme }) => theme.background.surface};
-  border: 1px solid ${({ theme }) => theme.colors.grey[100]};
+  border: 1px solid ${({ theme }) => theme.colors.border.subtle};
   border-radius: ${({ theme }) => theme.borderRadius.xl};
   display: flex;
   flex-direction: column;
@@ -169,7 +169,7 @@ const SideColumn = styled.div`
 const SideCard = styled.section`
   padding: ${({ theme }) => theme.spacing.lg};
   background: ${({ theme }) => theme.background.surface};
-  border: 1px solid ${({ theme }) => theme.colors.grey[100]};
+  border: 1px solid ${({ theme }) => theme.colors.border.subtle};
   border-radius: ${({ theme }) => theme.borderRadius.xl};
 `
 

@@ -11,7 +11,7 @@ const Card = styled(Link)`
   gap: ${({ theme }) => theme.spacing.sm};
   padding: ${({ theme }) => theme.spacing.md};
   background: ${({ theme }) => theme.background.surface};
-  border: 1px solid ${({ theme }) => theme.colors.grey[100]};
+  border: 1px solid ${({ theme }) => theme.colors.border.subtle};
   border-radius: ${({ theme }) => theme.borderRadius.lg};
   text-decoration: none;
   color: ${({ theme }) => theme.text};
