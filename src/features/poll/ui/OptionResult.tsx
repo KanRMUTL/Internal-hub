@@ -1,5 +1,6 @@
 import styled from 'styled-components'
 import { MemberChipModern } from 'features/member-management'
+import { ProgressBar } from 'shared/ui'
 import type { PollOption, PollVote } from '../model/pollTypes'
 
 const Row = styled.li`
@@ -26,25 +27,6 @@ const Count = styled.span`
   font-size: ${({ theme }) => theme.fontSizes.caption};
   color: ${({ theme }) => theme.colors.grey[500]};
   font-variant-numeric: tabular-nums;
-`
-
-const Track = styled.div`
-  position: relative;
-  height: 8px;
-  background: ${({ theme }) => theme.colors.grey[100]};
-  border-radius: 999px;
-  overflow: hidden;
-`
-
-const Fill = styled.div<{ $width: number; $isLeading: boolean }>`
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: ${({ $width }) => `${Math.max(0, Math.min(100, $width))}%`};
-  background: ${({ theme, $isLeading }) => ($isLeading ? theme.colors.interactive : theme.colors.grey[300])};
-  transition: width 240ms ${({ theme }) => theme.motion.easing.easeOut};
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
 `
 
 const Rail = styled.ul`
@@ -74,9 +56,7 @@ export const OptionResult = ({ option, voteCount, totalVotes, isLeading, showVot
         <Label $isLeading={isLeading}>{option.label}</Label>
         <Count>{voteCount}</Count>
       </TopLine>
-      <Track>
-        <Fill $width={percent} $isLeading={isLeading} aria-hidden="true" />
-      </Track>
+      <ProgressBar value={percent} $tone={isLeading ? 'brand' : 'neutral'} aria-label={ariaLabel} />
       {showVoters && voters.length > 0 && (
         <Rail aria-label={`Voters who picked ${option.label}`}>
           {voters.map((v) => {

@@ -35,3 +35,9 @@ export { default as Icon, type IconProps, type IconSize, type IconStroke } from 
 export { default as Avatar, type AvatarProps } from './Avatar'
 export { default as IconButton, type IconButtonProps } from './IconButton'
 export { default as Pill, type PillProps, type PillTone } from './Pill'
+export {
+  default as ProgressBar,
+  type ProgressBarProps,
+  type ProgressBarTone,
+  type ProgressBarSize,
+} from './ProgressBar'
