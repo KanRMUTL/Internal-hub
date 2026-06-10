@@ -1,12 +1,32 @@
 ---
 type: meta
 title: 'Log'
-updated: 2026-06-09T16:30:00
+updated: 2026-06-10T23:30:00
 ---
 
 # Wiki Log
 
 Append-only chronological record. New entries go at the TOP.
+
+---
+
+## 2026-06-10 — UX/UI consistency audit + reusable-unit component roadmap | design-system, audit, roadmap
+
+Spec: [[2026-06-10 UX/UI consistency audit]] (`docs/superpowers/specs/2026-06-10-ux-ui-consistency-audit-and-roadmap.md`). 12 themes, 14 findings (5 P0, 6 P1, 3 P2), 3-phase roadmap (foundations → consolidation → refinement). Highest-leverage gaps: card surface duplication (15 files, ADR-006 work), avatar (15 inline copies), focus ring mixin (11 files), IconButton (1 inline), Pill (3 files). Plan: `docs/superpowers/plans/2026-06-10-ux-ui-consistency-audit-and-roadmap.md` (22 tasks). ADR-006 to be ratified next.
+
+---
+
+## 2026-06-10 — Fixed 3 v2 poll blocker bugs (TDD) | poll, qa, tdd, bugfix
+
+TDD pass on the 3 blockers from the morning QA: failing tests first, then minimal source fixes. **(1) `usePollVotes.ts:52`** — `myVote` lookup now uses `byId.get(deviceIdHash(deviceId))`; the test was made honest by mocking `useDeviceId` and `deviceIdHash` to return _different_ values (the old mock collapsed them, hiding the bug). **(2) `closePoll.ts:13`** — write key changed from `endAt` to `'timing.endAt'` (Firestore dotted-path); the test now asserts the path. **(3) `Button.tsx:153-159`** — the `&:disabled` rule no longer hardcodes `background-color: grey[300]` / `color: grey[500]`; the variant's color cascades through at 0.6 opacity. New test file `src/shared/ui/Button/Button.test.tsx` covers the disabled-state contract. 3/3 tests red → green; 10/10 in the affected files pass. Lint clean on the 6 touched files. `yarn build` and `usePollList.test.ts` still have **pre-existing v2-refactor test-data shape errors** (reproducible on a clean stash), out of scope per [[Task: Poll build blocker baseline]].
+
+**Follow-up (same session):** bugs 1+2 also verified end-to-end via Playwright (`polls-create-and-vote.spec.ts` → 1 passed in 33.8s). Required fixing 4 pre-existing test-infrastructure bugs from 99b5146: (a) case-sensitive `/New poll/` regex vs `aria-label="Create a new poll"`; (b) `waitForURL` regex matched `/polls/new` so it never actually waited for navigation; (c) `getByRole('radio', { name: 'B' })` strict-mode collision with "Multiple choice" + "Live" radios on the create form; (d) "Vote" exact-match label mismatched the v2 "Change vote" label. Also had to remove the "No polls yet" empty-state precheck (the test's own runs left polls in the shared dev Firestore) and bump the "Closed" assertion timeout to 35s to cover the 30s `useTickingNow` tick. **`polls-navigation.spec.ts` still has 2 pre-existing failures** (same case-sensitivity bug + fixture pollution); **`polls-vote-lock.spec.ts` and `polls-anonymous.spec.ts` are v1 leftovers** (use removed `Voting as` / `Voter N` selectors). Chrome DevTools MCP is locked from a prior session, so the 16-case manual plan still needs a fresh-session run for hero-screenshot evidence.
+
+---
+
+## 2026-06-10 — Poll manual QA pass found 3 v2 bugs | poll, qa, bugs
+
+Executed the 16-case manual test plan at `docs/superpowers/plans/2026-06-10-poll-manual-test-cases.md` against `feature/poll`. 9 passed, 6 failed. Three real bugs surfaced: (1) `usePollVotes.ts:52` hash mismatch breaks "have I voted" signals across 4 tests; (2) `closePoll.ts:13` writes to wrong field — End-now doesn't close polls; (3) `Button.tsx:153-159` `&:disabled` rule overrides variant color, hiding the danger Remove intent. Full report at [[Poll manual test 2026-06-10]]; 5 hero screenshots in `.raw/poll-mt-*.png`; pre-flight + end-of-session Firestore cleanup of the shared dev project (`internal-hub-1b94e`) was user-authorized.
 
 ---
 
