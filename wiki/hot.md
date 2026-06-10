@@ -1,14 +1,24 @@
 ---
 type: meta
 title: 'Hot Cache'
-updated: 2026-06-09T16:30:00
+updated: 2026-06-11T00:42:00
 ---
 
 # Recent Context
 
 ## Last Updated
 
-2026-06-09. **Poll feature work has begun on `feature/poll`.** Task 1 (FSD scaffolding + model types) is committed as `0052356`. Task 2 (Dices import fix) is committed as `032c398`. **Baseline gate snapshot recorded** at [[Task: Poll build blocker baseline]] — `yarn build` passes; `yarn lint` and `yarn test:run` have **pre-existing failures in untouched files**. Future subagents should treat `yarn build` as the green light for fix-only work and not chase lint/test noise.
+2026-06-11. **All 3 v2 poll blocker bugs fixed AND verified end-to-end in real Chromium against real Firestore** via `polls-create-and-vote.spec.ts` (1 passed in 33.8s). Source diffs: `usePollVotes.ts` — `byId.get(deviceIdHash(deviceId))`; `closePoll.ts` — write key is now `'timing.endAt'` (Firestore dotted path); `Button.tsx` — the `&:disabled` rule no longer overrides `background-color` / `color`, so the variant cascades through. 3 new/modified unit tests red → green (10/10 in the affected test files pass). Lint clean on the 6 touched files. E2E pass page snapshot confirmed: "Poll status: Closed" badge + "Voting closed" copy + disabled "Change vote" button after End now.
+
+**Pre-existing test debt (out of scope per [[Task: Poll build blocker baseline]], tracked for follow-up):**
+
+- `polls-create-and-vote.spec.ts` had 4 pre-existing bugs from 99b5146 — fixed inline to unblock the E2E verification (documented in the wiki log).
+- `polls-navigation.spec.ts` still has 2 pre-existing failures (case-sensitivity bug at line 7/12 + "No polls yet" fixture pollution).
+- `polls-vote-lock.spec.ts` and `polls-anonymous.spec.ts` are v1 leftovers (use removed `Voting as` / `Voter N` selectors).
+- `yarn build` has 7 pre-existing TS errors in test files (`usePoll.test.ts`, `usePollList.test.ts`, `polls.a11y.test.tsx`); reproducible on a clean stash.
+- Chrome DevTools MCP is locked from a prior session — the 16-case manual test plan still needs a fresh-session run for hero-screenshot evidence.
+
+The 6 previously-failing manual cases (TC-003, TC-004, TC-005, TC-007, TC-008, TC-009) should now pass on re-run. Original QA log: [[Poll manual test 2026-06-10]].
 
 ## Baseline gate for `feature/poll` (read this if you hit lint/test failures)
 
@@ -34,6 +44,7 @@ Full breakdown at [[Task: Poll build blocker baseline]]. Do not chase these in p
 - Two active **directions** for multi-agent coordination: [[Direction: Direction 7 Integration]] and [[Direction: Wiki Documentation]]
 - **Spacing scale is now 4pt-based** (`3xs` 2px → `6xl` 96px) and consumed by every page; old `xxs`/`xxl` keys gone
 - **App shell is unified** — `widgets/Layout` now exposes `usePageHeader` so the room page no longer duplicates the top bar or theme toggle
+- **UX/UI consistency audit + reusable-unit component roadmap (this session)**: 12 themes, 14 findings (5 P0, 6 P1, 3 P2), 3-phase roadmap. Highest-leverage gaps: card surface (15 files, ADR-006), Avatar (15 inline copies), focus ring mixin (11 files), IconButton (1 inline), Pill (3 files). Spec at `docs/superpowers/specs/2026-06-10-ux-ui-consistency-audit-and-roadmap.md`. Plan at `docs/superpowers/plans/2026-06-10-ux-ui-consistency-audit-and-roadmap.md`. ADR-006 to be ratified as a follow-up.
 
 ## Recent Changes
 
@@ -47,7 +58,14 @@ Full breakdown at [[Task: Poll build blocker baseline]]. Do not chase these in p
   - `FortuneHistoryDataBoundary.SkeletonContainer`: stripped border/bg/radius (kept `overflow: hidden`)
   - `EmptyState` padding reduced from `xl md` → `lg 0` (SideCard's padding provides horizontal inset)
   - Pre-existing cleanup: removed unused `Title` styled-component + `styled-components` import from `src/pages/Home/ui/Home.tsx` (Direction 7 refactor leftover, blocked `yarn build`)
-  - **Created**: [[ADR-005: Presentational components own no visual containers]] (recommended draft below — see Recent Decisions)
+- **UX/UI consistency audit + roadmap spec landed (this session)**:
+  - 12 themes, 14 findings, 3-phase roadmap
+  - 5 P0 (Card surface, Avatar, IconButton, FocusRing mixin, ADR-006 ratification)
+  - 6 P1 (Token gaps, Pill, Icon, ProgressBar, inlined px, EmptyState consolidation)
+  - 3 P2 (Count text, disabled-button tests, box-sizing — deferred)
+  - 22-task plan: foundations (Phase 1) → consolidation (Phase 2) → refinement (Phase 3)
+  - **Created**: `docs/superpowers/specs/2026-06-10-ux-ui-consistency-audit-and-roadmap.md` (spec) and `docs/superpowers/plans/2026-06-10-ux-ui-consistency-audit-and-roadmap.md` (plan)
+  - **Pending**: ADR-006 ratification (a follow-up task in the plan)
 - **Critique + 5-issue polish pass on `src/features/fortune` (this session)**:
   - Stripped conic-gradient halos on `WheelOfFortuneModern.OuterRing` and `WinnerModalModern.AvatarGlow`
   - Dropped the stacked `box-shadow` on the wheel SVG and the drop-shadow on the pointer
