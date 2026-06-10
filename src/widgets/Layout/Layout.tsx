@@ -4,6 +4,7 @@ import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { masterLogo } from 'shared/assets'
 import { motion } from 'motion/react'
 import { Sun, Moon } from 'lucide-react'
+import { focusRing } from 'shared/styles/mixins/focusRing'
 import { PageHeaderProvider, usePageHeader } from './PageHeaderContext'
 
 const Shell = styled.div`
@@ -65,10 +66,7 @@ const LogoLink = styled.button`
     background: ${({ theme }) => theme.colors.hover};
   }
 
-  &:focus-visible {
-    outline: none;
-    box-shadow: ${({ theme }) => theme.shadow.focusVisible};
-  }
+  ${focusRing}
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
@@ -122,10 +120,7 @@ const Tab = styled(NavLink)`
     border-radius: 2px;
   }
 
-  &:focus-visible {
-    outline: none;
-    box-shadow: ${({ theme }) => theme.shadow.focusVisible};
-  }
+  ${focusRing}
 `
 
 const NavTabs = () => {
@@ -172,10 +167,7 @@ const ThemeToggle = styled(motion.button)`
     border-color: ${({ theme }) => theme.colors.grey[300]};
   }
 
-  &:focus-visible {
-    outline: none;
-    box-shadow: ${({ theme }) => theme.shadow.focusVisible};
-  }
+  ${focusRing}
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;

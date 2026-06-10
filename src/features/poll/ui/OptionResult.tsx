@@ -1,6 +1,5 @@
 import styled from 'styled-components'
 import { MemberChipModern } from 'features/member-management'
-import { memberAvatarBackground } from 'entities/member'
 import type { PollOption, PollVote } from '../model/pollTypes'
 
 const Row = styled.li`
@@ -84,7 +83,7 @@ export const OptionResult = ({ option, voteCount, totalVotes, isLeading, showVot
             const displayName = v.displayName ?? 'Anonymous'
             return (
               <li key={v.id} aria-label={`${displayName} voted for ${option.label}`}>
-                <MemberChipModern name={displayName} color={memberAvatarBackground(displayName)} isActive />
+                <MemberChipModern name={displayName} isActive />
               </li>
             )
           })}

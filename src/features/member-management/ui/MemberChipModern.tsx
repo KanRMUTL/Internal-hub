@@ -1,11 +1,10 @@
 import { motion } from 'motion/react'
 import styled, { css } from 'styled-components'
 import { EyeOff, Sparkles } from 'lucide-react'
-import { memberAvatarText } from 'entities/member'
+import { Avatar } from 'shared/ui'
 
 interface MemberChipModernProps {
   name: string
-  color: string
   isHighlighted?: boolean
   isActive?: boolean
   delay?: number
@@ -38,22 +37,7 @@ const Chip = styled(motion.div)<{ $highlighted: boolean; $inactive: boolean }>`
     `}
 `
 
-const Avatar = styled.span<{ $color: string; $textColor: string }>`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: ${({ $color }) => $color};
-  color: ${({ $textColor }) => $textColor};
-  font-size: ${({ theme }) => theme.fontSizes.micro};
-  font-weight: ${({ theme }) => theme.fontWeight.semibold};
-  flex-shrink: 0;
-`
-
-const MemberChipModern = ({ name, color, isHighlighted = false, isActive = true, delay = 0 }: MemberChipModernProps) => {
-  const initial = name.trim().charAt(0).toUpperCase() || '?'
+const MemberChipModern = ({ name, isHighlighted = false, isActive = true, delay = 0 }: MemberChipModernProps) => {
   return (
     <Chip
       $highlighted={isHighlighted}
@@ -62,9 +46,7 @@ const MemberChipModern = ({ name, color, isHighlighted = false, isActive = true,
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay, duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
     >
-      <Avatar $color={color} $textColor={memberAvatarText(name)} aria-hidden="true">
-        {initial}
-      </Avatar>
+      <Avatar name={name} $size="sm" />
       <span className="chip-name">{name}</span>
       {isHighlighted && isActive && <Sparkles size={12} strokeWidth={2} aria-hidden="true" />}
       {!isActive && <EyeOff size={12} strokeWidth={1.75} aria-hidden="true" />}

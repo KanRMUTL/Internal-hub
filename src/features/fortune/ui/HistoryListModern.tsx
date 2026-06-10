@@ -1,6 +1,5 @@
 import styled from 'styled-components'
-import { MotionWrapper } from 'shared/ui/MotionWrapper'
-import { memberAvatarText } from 'entities/member'
+import { Avatar, MotionWrapper } from 'shared/ui'
 
 export interface HistoryRow {
   id: string
@@ -53,20 +52,6 @@ const Row = styled(MotionWrapper).attrs({ as: 'li' })<{ $highlighted: boolean }>
   `}
 `
 
-const Avatar = styled.span<{ $color: string; $textColor: string }>`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: ${({ $color }) => $color};
-  color: ${({ $textColor }) => $textColor};
-  font-size: ${({ theme }) => theme.fontSizes.chip};
-  font-weight: ${({ theme }) => theme.fontWeight.semibold};
-  flex-shrink: 0;
-`
-
 const Body = styled.div`
   display: flex;
   flex-direction: column;
@@ -97,7 +82,6 @@ const HistoryListModern = ({ entries, highlightId }: HistoryListModernProps) => 
   return (
     <List>
       {entries.map((row, i) => {
-        const initial = row.winnerName.trim().charAt(0).toUpperCase() || '?'
         return (
           <Row
             key={row.id}
@@ -106,9 +90,7 @@ const HistoryListModern = ({ entries, highlightId }: HistoryListModernProps) => 
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: i * 0.04, duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
           >
-            <Avatar $color={row.winnerColor} $textColor={memberAvatarText(row.winnerName)} aria-hidden="true">
-              {initial}
-            </Avatar>
+            <Avatar name={row.winnerName} $size="md" />
             <Body>
               <Name>{row.winnerName}</Name>
               <Time>{row.timeAgo}</Time>

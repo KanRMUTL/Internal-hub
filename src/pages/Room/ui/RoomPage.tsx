@@ -390,7 +390,6 @@ const RoomPage = () => {
                     <MemberChipModern
                       key={m.id}
                       name={m.name}
-                      color={memberAvatarBackground(m.name)}
                       isHighlighted={winner?.id === m.id}
                       isActive={m.isEligibleRandom}
                     />
