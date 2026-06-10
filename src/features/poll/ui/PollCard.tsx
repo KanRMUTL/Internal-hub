@@ -1,5 +1,6 @@
 import styled from 'styled-components'
 import { Link } from 'react-router-dom'
+import { focusRing } from 'shared/styles/mixins/focusRing'
 import { PollStatusBadge } from './PollStatusBadge'
 import { formatTimeRemaining, formatAbsolute } from './timeFormat'
 import type { Poll, PollStatus } from '../model/pollTypes'
@@ -18,10 +19,10 @@ const Card = styled(Link)`
     border-color 180ms ${({ theme }) => theme.motion.easing.easeOut},
     transform 180ms ${({ theme }) => theme.motion.easing.easeOut};
 
-  &:hover { border-color: ${({ theme }) => theme.colors.grey[200]}; }
-  &:focus-visible { outline: none; box-shadow: ${({ theme }) => theme.shadow.focusVisible}; }
-
-  @media (prefers-reduced-motion: reduce) { transition: none; }
+  &:hover {
+    border-color: ${({ theme }) => theme.colors.grey[200]};
+  }
+  ${focusRing}
 `
 
 const Header = styled.header`
@@ -71,7 +72,9 @@ export const PollCard = ({ poll, status, voteCount, now }: PollCardProps) => {
         <PollStatusBadge status={status} />
       </Header>
       <Meta>
-        <span>{voteCount} {voteCount === 1 ? 'vote' : 'votes'}</span>
+        <span>
+          {voteCount} {voteCount === 1 ? 'vote' : 'votes'}
+        </span>
         <span>{timeCopy}</span>
       </Meta>
     </Card>

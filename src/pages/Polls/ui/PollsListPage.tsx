@@ -3,6 +3,7 @@ import styled from 'styled-components'
 import { Link, useLocation } from 'react-router-dom'
 import { collection, onSnapshot, query, type DocumentData, type Query } from 'firebase/firestore'
 import { DataBoundary, LiveRegion } from 'shared/ui'
+import { focusRing } from 'shared/styles/mixins/focusRing'
 import { useTickingNow } from 'shared/hooks'
 import { usePageHeader } from 'widgets/Layout'
 import { usePollList, POLL_COLLECTION } from 'features/poll'
@@ -31,10 +32,7 @@ const Cta = styled(Link)`
   font-weight: ${({ theme }) => theme.fontWeight.semibold};
   box-shadow: 0 4px 12px ${({ theme }) => theme.colors.focusRing};
 
-  &:focus-visible {
-    outline: none;
-    box-shadow: ${({ theme }) => theme.shadow.focusVisible};
-  }
+  ${focusRing}
 `
 
 const Header = styled.header`

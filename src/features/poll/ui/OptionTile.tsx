@@ -1,4 +1,5 @@
 import styled, { css } from 'styled-components'
+import { focusRing } from 'shared/styles/mixins/focusRing'
 import type { PollOption } from '../model/pollTypes'
 
 const Tile = styled.button<{ $isSelected: boolean; $isDisabled: boolean }>`
@@ -20,13 +21,7 @@ const Tile = styled.button<{ $isSelected: boolean; $isDisabled: boolean }>`
   font-size: ${({ theme }) => theme.fontSizes.base};
   color: ${({ theme }) => theme.text};
 
-  &:focus-visible {
-    outline: none;
-    box-shadow: ${({ theme }) => theme.shadow.focusVisible};
-  }
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
+  ${focusRing}
 `
 
 const Radio = styled.span<{ $isSelected: boolean }>`
