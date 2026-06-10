@@ -40,6 +40,8 @@ Master catalog for the `internal-hub` project wiki. **Multi-agent context hub** 
 - [[ADR-002: FSD Architecture]] — feature-sliced design adoption
 - [[ADR-003: App shell unifies the top bar]] — `widgets/Layout` is the single source of nav/brand/theme
 - [[ADR-004: Motion Wrapper Consolidation]] — shared `MotionWrapper` for flourishes; `motion` reserved for primary animation
+- [[ADR-005: The Modern Path Replaces Legacy UI]] — Direction 7 modern UI is the only path; legacy table/alias surfaces removed
+- [[ADR-006: Presentational components own no visual containers]] — feature/ui components render content only; the page/widget layer owns card visuals
 
 ## Dependencies
 
