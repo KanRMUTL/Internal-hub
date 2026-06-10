@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import styled, { css } from 'styled-components'
 import { Plus, MoreHorizontal, Trash2 } from 'lucide-react'
 import { motion, AnimatePresence } from 'motion/react'
+import { IconButton } from 'shared/ui'
+import { focusRing } from 'shared/styles/mixins/focusRing'
 import type { Room } from 'entities/room/model'
 
 type RoomVariant = 'default' | 'add'
@@ -50,10 +52,7 @@ const Card = styled(motion.div)<{ $variant: RoomVariant }>`
     border-color: ${({ theme }) => theme.colors.primary};
   }
 
-  &:focus-visible {
-    outline: none;
-    box-shadow: ${({ theme }) => theme.shadow.focusVisible};
-  }
+  ${focusRing}
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
@@ -81,42 +80,17 @@ const Description = styled.p`
   overflow: hidden;
 `
 
-const MoreBtn = styled.button`
+// `MoreBtn` is the `...` menu trigger on each room card. It composes the
+// shared `IconButton` primitive (which owns touch-target expansion, focus
+// ring, and reduced-motion fallbacks) with the card-local positioning +
+// data-open state styling. ADR-006 migration — T-14.
+const MoreBtn = styled(IconButton)`
   position: absolute;
   top: ${({ theme }) => theme.spacing.xs};
   right: ${({ theme }) => theme.spacing.xs};
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: ${({ theme }) => theme.borderRadius.md};
-  background: transparent;
-  color: ${({ theme }) => theme.colors.grey[500]};
-  cursor: pointer;
-  transition: color 160ms ${({ theme }) => theme.motion.easing.easeOut};
 
-  /* Expand the touch target to 44x44 without changing the visual size. */
-  &::before {
-    content: '';
-    position: absolute;
-    inset: -8px;
-  }
-
-  &:hover,
   &[data-open='true'] {
     color: ${({ theme }) => theme.text};
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: ${({ theme }) => theme.shadow.focusVisible};
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
   }
 `
 
@@ -154,10 +128,7 @@ const MenuItem = styled.button<{ $danger?: boolean }>`
     background: ${({ theme, $danger }) => ($danger ? 'oklch(94% 0.06 25 / 0.18)' : theme.colors.hover)};
   }
 
-  &:focus-visible {
-    outline: none;
-    box-shadow: ${({ theme }) => theme.shadow.focusVisible};
-  }
+  ${focusRing}
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;

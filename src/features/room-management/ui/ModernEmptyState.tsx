@@ -1,5 +1,6 @@
 import styled from 'styled-components'
 import { motion } from 'motion/react'
+import { focusRing } from 'shared/styles/mixins/focusRing'
 
 interface ModernEmptyStateProps {
   onCreateRoom: () => void
@@ -50,14 +51,7 @@ const Cta = styled.button`
     box-shadow: 0 6px 16px ${({ theme }) => theme.colors.focusRing};
   }
 
-  &:focus-visible {
-    outline: none;
-    box-shadow: ${({ theme }) => theme.shadow.focusVisible};
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
+  ${focusRing}
 `
 
 const ModernEmptyState = ({ onCreateRoom }: ModernEmptyStateProps) => (
