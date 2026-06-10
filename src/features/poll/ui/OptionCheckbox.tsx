@@ -50,7 +50,7 @@ const VisualBox = styled.span<{ $isChecked: boolean }>`
 
   &::after {
     content: '\2713';
-    font-size: 12px;
+    font-size: ${({ theme }) => theme.fontSizes.caption};
     font-weight: bold;
     opacity: ${({ $isChecked }) => ($isChecked ? 1 : 0)};
     transition: opacity 120ms ${({ theme }) => theme.motion.easing.easeOut};

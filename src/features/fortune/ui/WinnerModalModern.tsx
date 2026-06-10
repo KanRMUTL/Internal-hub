@@ -99,7 +99,7 @@ const Avatar = styled.div<{ $color: string; $textColor: string }>`
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 38px;
+  font-size: ${({ theme }) => theme.fontSizes['3xl']};
   font-weight: ${({ theme }) => theme.fontWeight.semibold};
   color: ${({ $textColor }) => $textColor};
   background: ${({ $color }) => $color};
@@ -125,7 +125,7 @@ const CheckBadge = styled(MotionWrapper).attrs({ as: 'div' })`
 
 const Name = styled.h2`
   margin: 0;
-  font-size: 32px;
+  font-size: ${({ theme }) => theme.fontSizes['2xl']};
   font-weight: ${({ theme }) => theme.fontWeight.semibold};
   letter-spacing: -0.025em;
   line-height: 1.1;

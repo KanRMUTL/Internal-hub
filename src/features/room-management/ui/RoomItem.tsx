@@ -99,7 +99,7 @@ const Menu = styled(motion.div)`
   top: calc(${({ theme }) => theme.spacing.xs} + 32px);
   right: ${({ theme }) => theme.spacing.xs};
   min-width: 152px;
-  padding: 4px;
+  padding: ${({ theme }) => theme.spacing['2xs']};
   background: ${({ theme }) => theme.background.surface};
   border: 1px solid ${({ theme }) => theme.colors.grey[200]};
   border-radius: ${({ theme }) => theme.borderRadius.md};

@@ -229,7 +229,7 @@ const CloseButton = styled(motion.button)`
   align-items: center;
   justify-self: flex-end;
   justify-content: center;
-  font-size: 20px;
+  font-size: ${({ theme }) => theme.fontSizes.lg};
   font-weight: bold;
   cursor: pointer;
   z-index: 1;

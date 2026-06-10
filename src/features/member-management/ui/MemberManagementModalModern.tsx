@@ -473,7 +473,7 @@ const Kbd = styled.kbd`
   height: 18px;
   padding: 0 4px;
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-  font-size: 10px;
+  font-size: ${({ theme }) => theme.fontSizes.xs};
   font-weight: ${({ theme }) => theme.fontWeight.medium};
   color: ${({ theme }) => theme.colors.grey[600]};
   background: ${({ theme }) => theme.colors.grey[100]};
@@ -545,8 +545,8 @@ const ConfirmBody = styled.p`
 const ConfirmName = styled.span`
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 8px;
+  gap: ${({ theme }) => theme.spacing['2xs']};
+  padding: ${({ theme }) => `${theme.spacing['3xs']} ${theme.spacing.xs}`};
   border-radius: ${({ theme }) => theme.borderRadius.md};
   background: ${({ theme }) => theme.colors.focus};
   color: ${({ theme }) => theme.colors.interactive};

@@ -14,7 +14,8 @@ const Chip = styled(motion.div)<{ $highlighted: boolean; $inactive: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: ${({ theme }) => theme.spacing.xs};
-  padding: 6px 12px 6px 6px;
+  padding: ${({ theme }) =>
+    `${theme.spacing['2xs']} ${theme.spacing.sm} ${theme.spacing['2xs']} ${theme.spacing['2xs']}`};
   color: ${({ theme }) => theme.text};
   font-size: ${({ theme }) => theme.fontSizes.sm};
   font-weight: ${({ theme }) => theme.fontWeight.medium};
