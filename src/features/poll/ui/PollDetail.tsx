@@ -16,7 +16,7 @@ import { OptionResult } from './OptionResult'
 import { DisplayNameInput } from './DisplayNameInput'
 import { ResultsEmptyState } from './ResultsEmptyState'
 import { ConfirmClosePollModal } from './ConfirmClosePollModal'
-import type { PollStatus, PollVisibility, PollVote } from '../model/pollTypes'
+import type { Poll, PollStatus, PollVisibility, PollVote } from '../model/pollTypes'
 
 const Wrap = styled.div`
   display: grid;
@@ -82,7 +82,7 @@ interface PollDetailProps {
   pollId: string
 }
 
-const safeStatus = (poll: { startAt: string; endAt: string }, now: Date): PollStatus => {
+const safeStatus = (poll: Poll, now: Date): PollStatus => {
   try { return pollStatus(poll, now) } catch { return 'closed' as const }
 }
 
@@ -107,7 +107,7 @@ export const PollDetail = ({ pollId }: PollDetailProps) => {
   const { votes, voteCount, voteCountByOption, myVote, hasVoted } = usePollVotes(pollId)
   const now = useTickingNow()
   const status = useMemo(
-    () => (poll ? safeStatus({ startAt: poll.timing.startAt, endAt: poll.timing.endAt }, now) : null),
+    () => (poll ? safeStatus(poll, now) : null),
     [poll, now]
   )
 
