@@ -10,21 +10,40 @@ interface BorderStyle {
   style: string
 }
 
+export type CardVariant = 'surface' | 'container' | 'inset'
+
 interface CardProps {
+  /**
+   * The card variant. See ADR-006.
+   * - `surface` (default): the standard Direction 7 card — `surface` background,
+   *   1px `border.subtle` border, `borderRadius.lg`. Hover lifts to `cardHover` shadow
+   *   and the border moves to `border.interactive`. Used for `RoomItem`, `PollCard`,
+   *   list rows, etc.
+   * - `container`: a larger padded card — `surface` background, 1px border, `borderRadius.xl`,
+   *   generous internal padding. Used for `HeroCard`, `SideCard` in `RoomPage`,
+   *   modal sections.
+   * - `inset`: a subtle nested surface — same background, 1px `border.subtle`, no
+   *   shadow. Used when a card is inside another card and we need a "slot" feel
+   *   without a hard border.
+   *
+   * All variants share the same `transition: border-color 180ms easeOut` baseline.
+   */
+  $variant?: CardVariant
   $border?: BorderStyle
   $shadow?: ShadowKeys
   $rounded?: BorderRadiusKeys
   $interactive?: boolean
-  $padding?: 'sm' | 'md' | 'lg'
+  $padding?: 'sm' | 'md' | 'lg' | 'xl'
   children?: ReactNode
   className?: string
   onClick?: () => void
 }
 
 const Card = ({
+  $variant = 'surface',
   $border,
-  $shadow = 'md',
-  $rounded = 'lg',
+  $shadow,
+  $rounded,
   $interactive = false,
   $padding = 'md',
   children,
@@ -32,6 +51,20 @@ const Card = ({
   onClick,
   ...rest
 }: CardProps) => {
+  // Per-variant defaults. Explicit $shadow / $rounded / $padding always override.
+  const variantDefaults: Record<
+    CardVariant,
+    { shadow: ShadowKeys; rounded: BorderRadiusKeys; padding: 'sm' | 'md' | 'lg' | 'xl' }
+  > = {
+    surface: { shadow: 'none', rounded: 'lg', padding: 'md' },
+    container: { shadow: 'card', rounded: 'xl', padding: 'xl' },
+    inset: { shadow: 'none', rounded: 'lg', padding: 'md' },
+  }
+  const defaults = variantDefaults[$variant]
+  const resolvedShadow = $shadow ?? defaults.shadow
+  const resolvedRounded = $rounded ?? defaults.rounded
+  const resolvedPadding = $padding ?? defaults.padding
+
   const Component = $interactive ? motion.div : 'div'
 
   const motionProps = $interactive
@@ -54,11 +87,12 @@ const Card = ({
   return (
     <StyledCard
       as={Component}
+      $variant={$variant}
       $border={$border}
-      $shadow={$shadow}
-      $rounded={$rounded}
+      $shadow={resolvedShadow}
+      $rounded={resolvedRounded}
       $interactive={$interactive}
-      $padding={$padding}
+      $padding={resolvedPadding}
       className={className}
       onClick={onClick}
       {...motionProps}
@@ -74,10 +108,12 @@ export default Card
 const StyledCard = styled(Box)<CardProps>`
   position: relative;
   background-color: ${({ theme }) => theme.background.surface};
-  border: 1px solid ${({ theme }) => theme.colors.grey[200]};
   transition: ${({ theme }) => theme.motion.transitions.default};
 
-  /* Border styling */
+  /* Border — driven by variant, overridable via $border. */
+  ${({ theme, $variant = 'surface' }) => css`
+    border: 1px solid ${$variant === 'inset' ? theme.colors.border.subtle : theme.colors.grey[200]};
+  `}
   ${({ theme, $border }) => $border?.width && `border-width: ${theme.borderWidth[$border.width]};`}
   ${({ $border }) => $border?.style && `border-style: ${$border.style};`}
   ${({ theme, $border }) => $border?.color && `border-color: ${theme.colors[$border.color]};`}
@@ -88,16 +124,19 @@ const StyledCard = styled(Box)<CardProps>`
   `}
 
   /* Shadow */
-  ${({ theme, $shadow = 'md' }) => css`
-    box-shadow: ${theme.shadow[$shadow]};
-  `}
+  ${({ theme, $shadow }) =>
+    $shadow &&
+    css`
+      box-shadow: ${theme.shadow[$shadow]};
+    `}
 
   /* Padding variants */
   ${({ theme, $padding = 'md' }) => {
-    const paddingConfig = {
+    const paddingConfig: Record<NonNullable<CardProps['$padding']>, string> = {
       sm: theme.spacing.sm,
       md: theme.spacing.md,
       lg: theme.spacing.lg,
+      xl: theme.spacing.xl,
     }
     return css`
       padding: ${paddingConfig[$padding]};
