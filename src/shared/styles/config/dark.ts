@@ -33,6 +33,9 @@ export const darkTheme: Theme = {
     modal: '0 24px 64px oklch(0% 0 0 / 0.5), 0 1px 2px oklch(0% 0 0 / 0.3)',
     popover: '0 12px 32px oklch(0% 0 0 / 0.4), 0 1px 0 oklch(0% 0 0 / 0.2)',
     pointer: 'drop-shadow(0 2px 4px oklch(0% 0 0 / 0.4))',
+    // See ADR-006 — semantic card shadows, aliases of sm/md.
+    card: '0 1px 1px oklch(0% 0 0 / 0.2)',
+    cardHover: '0 2px 4px oklch(0% 0 0 / 0.3), 0 1px 2px oklch(0% 0 0 / 0.2)',
   },
   background: {
     primary: 'oklch(12% 0.008 180)',

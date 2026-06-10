@@ -46,4 +46,14 @@ export const colors: Color = {
   // sits behind text. `primary` alone fails WCAG AA on white; `interactive`
   // passes 4.5:1.
   interactive: 'oklch(48% 0.18 178)',
+
+  // Semantic borders. See ADR-006 — the card primitive (and any surface that
+  // wants to be a card) should consume these instead of `colors.grey[X]`
+  // directly. Re-themable from one place.
+  border: {
+    subtle: 'oklch(92% 0.008 180)', // default card border (light)
+    interactive: 'oklch(85% 0.01 180)', // hover state
+    strong: 'oklch(70% 0.01 180)', // focus / strong emphasis
+    danger: 'oklch(62% 0.22 25)', // error state (matches `danger`)
+  },
 }

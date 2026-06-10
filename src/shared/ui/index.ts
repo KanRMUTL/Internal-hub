@@ -29,3 +29,8 @@ export { SkipLinks } from './SkipLinks'
 export { FocusTrap } from './FocusTrap'
 export { ScreenReaderOnly } from './ScreenReaderOnly'
 export { LiveRegion } from './LiveRegion'
+
+// Design-system primitives (Phase 1 of the UX/UI consistency audit)
+export { default as Icon, type IconProps, type IconSize, type IconStroke } from './Icon'
+export { default as Avatar, type AvatarProps } from './Avatar'
+export { default as IconButton, type IconButtonProps } from './IconButton'

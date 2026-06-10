@@ -34,6 +34,17 @@ export interface Color {
   focusVisible: string
   skipLink: string
   interactive: string
+  /**
+   * Semantic border tokens. Use these instead of typing `theme.colors.grey[100]`
+   * directly so card surfaces, hover states, and error states can be re-themed
+   * from one place. See ADR-006.
+   */
+  border: {
+    subtle: string
+    interactive: string
+    strong: string
+    danger: string
+  }
 }
 
 export type ColorKeys = keyof Color
@@ -106,6 +117,13 @@ export interface Shadow {
   modal: string
   popover: string
   pointer: string
+  /**
+   * Semantic shadow tokens for the card primitive. `card` is the resting state;
+   * `cardHover` is the elevated-hover state. Aliases of `sm` / `md` so the
+   * intent (this is a card) is named separately from the size scale. See ADR-006.
+   */
+  card: string
+  cardHover: string
 }
 
 export type ShadowKeys = keyof Shadow
