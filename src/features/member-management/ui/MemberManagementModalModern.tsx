@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import styled, { css } from 'styled-components'
 import { X, Trash2, Users, UserPlus, Eye, EyeOff, AlertTriangle, Search } from 'lucide-react'
-import { FocusTrap } from 'shared/ui'
+import { FocusTrap, Avatar } from 'shared/ui'
 import { useBodyScrollLock } from 'shared/hooks'
-import { memberAvatarText } from 'entities/member'
 
 export interface MemberManagementMember {
   id: string
@@ -252,8 +251,7 @@ const SearchIconWrap = styled.span`
   justify-content: center;
 `
 
-const SearchMeta = styled.div`
-`
+const SearchMeta = styled.div``
 
 const SearchMetaCount = styled.span`
   font-variant-numeric: tabular-nums;
@@ -314,23 +312,6 @@ const Row = styled(motion.li)<{ $inactive: boolean }>`
         filter: grayscale(0.4);
       }
     `}
-`
-
-const Avatar = styled.span<{ $color: string; $textColor: string }>`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: ${({ $color }) => $color};
-  color: ${({ $textColor }) => $textColor};
-  font-size: ${({ theme }) => theme.fontSizes.chip};
-  font-weight: ${({ theme }) => theme.fontWeight.semibold};
-  flex-shrink: 0;
-  transition:
-    opacity 200ms ${({ theme }) => theme.motion.easing.easeOut},
-    filter 200ms ${({ theme }) => theme.motion.easing.easeOut};
 `
 
 const Name = styled.span`
@@ -840,14 +821,7 @@ const MemberManagementModalModern = ({
                         exit={{ opacity: 0, x: -8 }}
                         transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                       >
-                        <Avatar
-                          className="member-avatar"
-                          $color={m.color}
-                          $textColor={memberAvatarText(m.name)}
-                          aria-hidden="true"
-                        >
-                          {m.name.charAt(0).toUpperCase()}
-                        </Avatar>
+                        <Avatar className="member-avatar" name={m.name} $size="md" />
                         <Name className="name-text">{m.name}</Name>
                         <ToggleWrap
                           type="button"
