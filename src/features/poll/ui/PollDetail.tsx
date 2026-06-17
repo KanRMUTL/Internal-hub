@@ -40,6 +40,35 @@ const TopBar = styled.div`
   gap: ${({ theme }) => theme.spacing.md};
 `
 
+const ActivityButton = styled.button`
+  margin-left: auto;
+  padding: ${({ theme }) => `${theme.spacing.xs} ${theme.spacing.md}`};
+  font-size: ${({ theme }) => theme.fontSizes.xs};
+  font-weight: ${({ theme }) => theme.fontWeight.medium};
+  color: ${({ theme }) => theme.colors.grey[500]};
+  background: transparent;
+  border: 1px solid ${({ theme }) => theme.colors.grey[200]};
+  border-radius: ${({ theme }) => theme.borderRadius.md};
+  cursor: pointer;
+  transition: all 0.15s;
+
+  &:hover {
+    background: ${({ theme }) => theme.colors.grey[50]};
+    color: ${({ theme }) => theme.text};
+  }
+
+  ${({ theme }) =>
+    theme.mode === 'dark' &&
+    `
+    border-color: ${theme.colors.grey[700]};
+    color: ${theme.colors.grey[400]};
+    &:hover {
+      background: ${theme.colors.grey[800]};
+      color: ${theme.text};
+    }
+  `}
+`
+
 const Question = styled.h1`
   margin: 0;
   font-size: ${({ theme }) => theme.fontSizes.xl};
@@ -76,6 +105,7 @@ const BottomBar = styled.div`
 
 interface PollDetailProps {
   pollId: string
+  onShowActivityLog?: () => void
 }
 
 const safeStatus = (poll: Poll, now: Date): PollStatus => {
@@ -102,7 +132,7 @@ const resultVariant = (
   return 'results'
 }
 
-export const PollDetail = ({ pollId }: PollDetailProps) => {
+export const PollDetail = ({ pollId, onShowActivityLog }: PollDetailProps) => {
   const { poll, loading, error } = usePoll(pollId)
   const { votes, voteCount, voteCountByOption, myVote, hasVoted } = usePollVotes(pollId)
   const now = useTickingNow()
@@ -142,7 +172,9 @@ export const PollDetail = ({ pollId }: PollDetailProps) => {
         <h2 style={{ margin: 0 }}>Poll not found</h2>
         <Footnote>This poll doesn’t exist or has been deleted.</Footnote>
         <Link to="/polls/new" style={{ textDecoration: 'none' }}>
-          <Button $variant="primary" $size="md">+ New poll</Button>
+          <Button $variant="primary" $size="md">
+            + New poll
+          </Button>
         </Link>
       </Card>
     )
@@ -203,6 +235,7 @@ export const PollDetail = ({ pollId }: PollDetailProps) => {
             {status === 'scheduled' && 'Starts soon'}
             {status === 'closed' && 'Voting closed'}
           </Footnote>
+          {onShowActivityLog && <ActivityButton onClick={onShowActivityLog}>View activity log</ActivityButton>}
         </TopBar>
         <Question>{poll.question}</Question>
         <DisplayNameInput value={displayName} onChange={setDisplayName} />

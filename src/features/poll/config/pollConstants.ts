@@ -2,6 +2,7 @@ import type { PollVisibilityWhen } from '../model/pollTypes'
 
 export const POLL_COLLECTION = 'polls'
 export const POLL_VOTES_COLLECTION = 'votes'
+export const POLL_ACTIVITY_COLLECTION = 'activity_logs'
 
 export const POLL_VISIBILITIES: readonly PollVisibilityWhen[] = ['live', 'after-vote', 'hidden', 'after-close'] as const
 

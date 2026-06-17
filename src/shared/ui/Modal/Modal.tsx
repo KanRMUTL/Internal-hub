@@ -12,6 +12,7 @@ interface ModalProps {
   onClose: () => void
   children: ReactNode
   $size?: 'sm' | 'md' | 'lg' | 'xl' | 'xxl' | 'fullscreen'
+  $width?: string
   $closeOnBackdrop?: boolean
   $showCloseButton?: boolean
   title?: string
@@ -22,6 +23,7 @@ const Modal = ({
   onClose,
   children,
   $size = 'md',
+  $width,
   $closeOnBackdrop = true,
   $showCloseButton = true,
   title,
@@ -78,6 +80,7 @@ const Modal = ({
           <FocusTrap isActive={isOpen} initialFocus={$showCloseButton ? '[aria-label="Close modal"]' : undefined}>
             <ModalContainer
               $size={$size}
+              $width={$width}
               {...modalProps}
               role="dialog"
               aria-modal="true"
@@ -134,7 +137,7 @@ const Backdrop = styled(motion.div)`
   backface-visibility: hidden;
 `
 
-const ModalContainer = styled(motion.div)<{ $size: 'sm' | 'md' | 'lg' | 'xl' | 'xxl' | 'fullscreen' }>`
+const ModalContainer = styled(motion.div)<{ $size: 'sm' | 'md' | 'lg' | 'xl' | 'xxl' | 'fullscreen'; $width?: string }>`
   background: ${({ theme }) => theme.background.surface};
   border: 1px solid ${({ theme }) => theme.colors.grey[200]};
   border-radius: ${({ theme }) => theme.borderRadius.lg};
@@ -149,27 +152,27 @@ const ModalContainer = styled(motion.div)<{ $size: 'sm' | 'md' | 'lg' | 'xl' | '
   will-change: transform, opacity;
   backface-visibility: hidden;
 
+  /* Custom width overrides size-based width */
+  width: ${({ $width }) => $width ?? '100%'};
+
   /* Size variants */
-  ${({ $size }) => {
+  ${({ $size, $width }) => {
+    if ($width) return css``
     switch ($size) {
       case 'sm':
         return css`
-          width: 100%;
           max-width: 400px;
         `
       case 'md':
         return css`
-          width: 100%;
           max-width: 500px;
         `
       case 'lg':
         return css`
-          width: 100%;
           max-width: 700px;
         `
       case 'xl':
         return css`
-          width: 100%;
           max-width: 900px;
         `
       case 'xxl':
@@ -187,7 +190,6 @@ const ModalContainer = styled(motion.div)<{ $size: 'sm' | 'md' | 'lg' | 'xl' | '
         `
       default:
         return css`
-          width: 100%;
           max-width: 500px;
         `
     }

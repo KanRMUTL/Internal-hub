@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react'
 import { castVote as castVoteService } from '../services/castVote'
+import { writePollActivityLog } from '../services/writePollActivityLog'
 import { useDeviceId, deviceIdHash } from 'shared/hooks'
 import type { PollStatus, PollVote } from '../model/pollTypes'
 
@@ -55,17 +56,24 @@ export const useCastVote = ({
       // ponytail: block duplicate display names from different devices
       if (displayName?.trim()) {
         const nameLower = displayName.trim().toLowerCase()
-        const taken = votes.some(
-          (v) => v.id !== hash && v.displayName?.toLowerCase() === nameLower
-        )
+        const taken = votes.some((v) => v.id !== hash && v.displayName?.toLowerCase() === nameLower)
         if (taken) {
           throw new Error(`The name "${displayName.trim()}" is already used by another voter`)
         }
       }
       setIsCasting(true)
       setError(null)
+      const existingVote = votes.find((v) => v.id === hash)
+      const activityType = existingVote ? 'vote_changed' : 'vote_cast'
       try {
         await castVoteService({ pollId, deviceIdHash: hash, optionIds, displayName })
+        await writePollActivityLog({
+          pollId,
+          activityType,
+          deviceIdHash: hash,
+          displayName,
+          metadata: existingVote ? { previousOptionIds: existingVote.optionIds, optionIds } : { optionIds },
+        }).catch(() => {})
       } catch (e) {
         const err = e instanceof Error ? e : new Error(String(e))
         setError(err)
