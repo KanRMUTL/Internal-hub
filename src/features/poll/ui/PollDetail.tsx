@@ -124,6 +124,7 @@ export const PollDetail = ({ pollId }: PollDetailProps) => {
     status: status ?? 'open',
     singleChoice: poll?.singleChoice ?? true,
     displayName: displayName || null,
+    votes,
   })
 
   const activeCreator = displayName || ''

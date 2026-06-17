@@ -18,7 +18,7 @@ describe('useCastVote', () => {
 
   it('writes the vote when the poll is open (first vote)', async () => {
     const { result } = renderHook(() =>
-      useCastVote({ pollId: args.pollId, status: 'open', singleChoice: true, displayName: 'Alice' })
+      useCastVote({ pollId: args.pollId, status: 'open', singleChoice: true, displayName: 'Alice', votes: [] })
     )
     await act(async () => {
       await result.current.cast(['opt-1'])
@@ -33,7 +33,7 @@ describe('useCastVote', () => {
 
   it('allows re-vote (re-vote calls cast again; Firestore overwrites the existing doc)', async () => {
     const { result } = renderHook(() =>
-      useCastVote({ pollId: args.pollId, status: 'open', singleChoice: false, displayName: 'Alice' })
+      useCastVote({ pollId: args.pollId, status: 'open', singleChoice: false, displayName: 'Alice', votes: [] })
     )
     await act(async () => { await result.current.cast(['opt-1']) })
     await act(async () => { await result.current.cast(['opt-2', 'opt-3']) })
@@ -43,7 +43,7 @@ describe('useCastVote', () => {
 
   it('refuses when the poll is scheduled', async () => {
     const { result } = renderHook(() =>
-      useCastVote({ pollId: args.pollId, status: 'scheduled', singleChoice: true, displayName: null })
+      useCastVote({ pollId: args.pollId, status: 'scheduled', singleChoice: true, displayName: null, votes: [] })
     )
     await act(async () => {
       await expect(result.current.cast(['opt-1'])).rejects.toThrow(/not open/i)
@@ -53,7 +53,7 @@ describe('useCastVote', () => {
 
   it('refuses when the poll is closed', async () => {
     const { result } = renderHook(() =>
-      useCastVote({ pollId: args.pollId, status: 'closed', singleChoice: true, displayName: null })
+      useCastVote({ pollId: args.pollId, status: 'closed', singleChoice: true, displayName: null, votes: [] })
     )
     await act(async () => {
       await expect(result.current.cast(['opt-1'])).rejects.toThrow(/not open/i)
@@ -63,7 +63,7 @@ describe('useCastVote', () => {
 
   it('refuses single-choice with 0 options', async () => {
     const { result } = renderHook(() =>
-      useCastVote({ pollId: args.pollId, status: 'open', singleChoice: true, displayName: null })
+      useCastVote({ pollId: args.pollId, status: 'open', singleChoice: true, displayName: null, votes: [] })
     )
     await act(async () => {
       await expect(result.current.cast([])).rejects.toThrow(/exactly one option/i)
@@ -73,7 +73,7 @@ describe('useCastVote', () => {
 
   it('refuses single-choice with 2+ options', async () => {
     const { result } = renderHook(() =>
-      useCastVote({ pollId: args.pollId, status: 'open', singleChoice: true, displayName: null })
+      useCastVote({ pollId: args.pollId, status: 'open', singleChoice: true, displayName: null, votes: [] })
     )
     await act(async () => {
       await expect(result.current.cast(['opt-1', 'opt-2'])).rejects.toThrow(/exactly one option/i)
@@ -83,7 +83,7 @@ describe('useCastVote', () => {
 
   it('refuses multi-choice with 0 options', async () => {
     const { result } = renderHook(() =>
-      useCastVote({ pollId: args.pollId, status: 'open', singleChoice: false, displayName: null })
+      useCastVote({ pollId: args.pollId, status: 'open', singleChoice: false, displayName: null, votes: [] })
     )
     await act(async () => {
       await expect(result.current.cast([])).rejects.toThrow(/at least one option/i)
@@ -93,7 +93,7 @@ describe('useCastVote', () => {
 
   it('allows multi-choice with 2+ options', async () => {
     const { result } = renderHook(() =>
-      useCastVote({ pollId: args.pollId, status: 'open', singleChoice: false, displayName: null })
+      useCastVote({ pollId: args.pollId, status: 'open', singleChoice: false, displayName: null, votes: [] })
     )
     await act(async () => {
       await result.current.cast(['opt-1', 'opt-2'])
@@ -104,11 +104,33 @@ describe('useCastVote', () => {
   it('captures and re-throws service errors', async () => {
     ;(services.castVote as Mock).mockRejectedValue(new Error('offline'))
     const { result } = renderHook(() =>
-      useCastVote({ pollId: args.pollId, status: 'open', singleChoice: true, displayName: null })
+      useCastVote({ pollId: args.pollId, status: 'open', singleChoice: true, displayName: null, votes: [] })
     )
     await act(async () => {
       await expect(result.current.cast(['opt-1'])).rejects.toThrow('offline')
     })
     expect(result.current.error?.message).toBe('offline')
+  })
+
+  it('refuses a displayName already taken by another voter', async () => {
+    const otherVote = { id: 'other-hash', optionIds: ['opt-1'], displayName: 'Alice', castAt: new Date().toISOString() }
+    const { result } = renderHook(() =>
+      useCastVote({ pollId: args.pollId, status: 'open', singleChoice: true, displayName: 'Alice', votes: [otherVote] })
+    )
+    await act(async () => {
+      await expect(result.current.cast(['opt-1'])).rejects.toThrow(/already used by another voter/i)
+    })
+    expect(services.castVote).not.toHaveBeenCalled()
+  })
+
+  it('allows same displayName as own existing vote', async () => {
+    const ownVote = { id: 'dev-hash', optionIds: ['opt-1'], displayName: 'Alice', castAt: new Date().toISOString() }
+    const { result } = renderHook(() =>
+      useCastVote({ pollId: args.pollId, status: 'open', singleChoice: true, displayName: 'Alice', votes: [ownVote] })
+    )
+    await act(async () => {
+      await result.current.cast(['opt-2'])
+    })
+    expect(services.castVote).toHaveBeenCalled()
   })
 })
