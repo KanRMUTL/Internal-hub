@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { onSnapshot, Query, DocumentData } from 'firebase/firestore'
+import { isRetriableError } from 'shared/utils/errorUtils'
 
 interface UseFirestoreCollectionWithRetryOptions {
   maxRetries?: number
@@ -89,17 +90,6 @@ const useFirestoreCollectionWithRetry = <T>(
   }, [query, shouldRetry, retryCount, maxRetries, retryDelay, retry])
 
   return { data, loading, error, retry, retryCount }
-}
-
-const isRetriableError = (error: Error): boolean => {
-  const message = error.message.toLowerCase()
-  return (
-    message.includes('network') ||
-    message.includes('offline') ||
-    message.includes('timeout') ||
-    message.includes('unavailable') ||
-    message.includes('internal')
-  )
 }
 
 export default useFirestoreCollectionWithRetry

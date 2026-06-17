@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import useFirestoreCollectionWithRetry from 'shared/hooks/useFirestoreCollectionWithRetry'
+import { isRetriableError } from 'shared/utils/errorUtils'
 import {
   getFortuneHistoryQuery,
   createFortuneHistoryEntry,
@@ -91,17 +92,4 @@ export const useFortuneHistory = (roomId: string): UseFortuneHistoryReturn => {
     saveError,
     saving,
   }
-}
-
-// Helper function to determine if an error is retriable
-const isRetriableError = (error: Error): boolean => {
-  const message = error.message.toLowerCase()
-  return (
-    message.includes('network') ||
-    message.includes('offline') ||
-    message.includes('timeout') ||
-    message.includes('unavailable') ||
-    message.includes('internal') ||
-    message.includes('deadline-exceeded')
-  )
 }
