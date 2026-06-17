@@ -8,7 +8,6 @@ import { PageHeaderProvider } from 'widgets/Layout/PageHeaderContext'
 import * as usePollListMod from 'features/poll/hooks/usePollList'
 import * as usePollMod from 'features/poll/hooks/usePoll'
 import * as usePollVotesMod from 'features/poll/hooks/usePollVotes'
-import * as useActiveVoterMod from 'features/poll/hooks/useActiveVoter'
 
 const wrapList = (ui: React.ReactNode) =>
   render(
@@ -51,12 +50,9 @@ describe('polls a11y', () => {
       error: null,
       voteCount: 0,
       voteCountByOption: {},
-      myVote: () => undefined,
-      voterIds: new Set(),
-    })
-    vi.spyOn(useActiveVoterMod, 'useActiveVoter').mockReturnValue({
-      activeVoterId: 'v1',
-      setActiveVoter: vi.fn(),
+      myVote: undefined,
+      hasVoted: false,
+      deviceHashes: new Set(),
     })
 
     render(

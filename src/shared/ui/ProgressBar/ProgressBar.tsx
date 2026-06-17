@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react'
 import styled, { css } from 'styled-components'
 
 /**
@@ -75,6 +76,13 @@ const ProgressBar = ({
 }: ProgressBarProps) => {
   const clamped = Math.max(0, Math.min(100, value))
   const rounded = Math.round(clamped)
+  // Animate from 0 to target on mount, so the bar grows when results first appear.
+  // Subsequent value changes use the width transition.
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setMounted(true))
+    return () => cancelAnimationFrame(id)
+  }, [])
   return (
     <Track
       $height={HEIGHT[$size]}
@@ -85,7 +93,7 @@ const ProgressBar = ({
       aria-valuemin={role === 'progressbar' ? 0 : undefined}
       aria-valuemax={role === 'progressbar' ? 100 : undefined}
     >
-      <Fill $width={clamped} $tone={$tone} aria-hidden="true" />
+      <Fill $width={mounted ? clamped : 0} $tone={$tone} aria-hidden="true" />
     </Track>
   )
 }

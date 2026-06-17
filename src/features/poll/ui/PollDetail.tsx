@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react'
 import styled from 'styled-components'
+import { Link } from 'react-router-dom'
 import { Button, FlashAlert, LiveRegion } from 'shared/ui'
 import { useTickingNow } from 'shared/hooks'
 import { usePoll, usePollVotes, useCastVote, useClosePoll } from '../hooks'
@@ -34,11 +35,9 @@ const Card = styled.section`
 `
 
 const TopBar = styled.div`
-  display: grid;
-  grid-template-columns: 1fr auto;
+  display: flex;
   align-items: center;
   gap: ${({ theme }) => theme.spacing.md};
-  margin-bottom: ${({ theme }) => theme.spacing.sm};
 `
 
 const Question = styled.h1`
@@ -141,6 +140,9 @@ export const PollDetail = ({ pollId }: PollDetailProps) => {
       <Card role="alert" aria-label="Poll not found">
         <h2 style={{ margin: 0 }}>Poll not found</h2>
         <Footnote>This poll doesn’t exist or has been deleted.</Footnote>
+        <Link to="/polls/new" style={{ textDecoration: 'none' }}>
+          <Button $variant="primary" $size="md">+ New poll</Button>
+        </Link>
       </Card>
     )
   }
@@ -194,19 +196,17 @@ export const PollDetail = ({ pollId }: PollDetailProps) => {
     <>
       <Card>
         <TopBar>
-          <div>
-            <PollStatusBadge status={status ?? 'open'} />
-            <Footnote>
-              {status === 'open' && 'Open for voting'}
-              {status === 'scheduled' && 'Starts soon'}
-              {status === 'closed' && 'Voting closed'}
-            </Footnote>
-          </div>
-          <DisplayNameInput value={displayName} onChange={setDisplayName} />
+          <PollStatusBadge status={status ?? 'open'} />
+          <Footnote>
+            {status === 'open' && 'Open for voting'}
+            {status === 'scheduled' && 'Starts soon'}
+            {status === 'closed' && 'Voting closed'}
+          </Footnote>
         </TopBar>
         <Question>{poll.question}</Question>
+        <DisplayNameInput value={displayName} onChange={setDisplayName} />
       </Card>
-
+      <div style={{ height: 20 }} />
       <Wrap>
         <Card>
           <Options
@@ -259,21 +259,27 @@ export const PollDetail = ({ pollId }: PollDetailProps) => {
           {resultsVisible ? (
             <>
               <Results>
-                {poll.options.map((o) => {
-                  const count = voteCountByOption[o.id] ?? 0
-                  const optionVoters = votes.filter((v) => v.optionIds.includes(o.id))
-                  return (
-                    <OptionResult
-                      key={o.id}
-                      option={o}
-                      voteCount={count}
-                      totalVotes={voteCount}
-                      isLeading={count > 0 && count === maxCount}
-                      showVoters={poll.visibility.showVoters}
-                      voters={optionVoters as PollVote[]}
-                    />
-                  )
-                })}
+                {poll.options
+                  .map((o, originalIndex) => ({
+                    option: o,
+                    originalIndex,
+                    count: voteCountByOption[o.id] ?? 0,
+                  }))
+                  .sort((a, b) => b.count - a.count || a.originalIndex - b.originalIndex)
+                  .map(({ option: o, count }) => {
+                    const optionVoters = votes.filter((v) => v.optionIds.includes(o.id))
+                    return (
+                      <OptionResult
+                        key={o.id}
+                        option={o}
+                        voteCount={count}
+                        totalVotes={voteCount}
+                        isLeading={count > 0 && count === maxCount}
+                        showVoters={poll.visibility.showVoters}
+                        voters={optionVoters as PollVote[]}
+                      />
+                    )
+                  })}
               </Results>
               {voteCount > 0 && <Footnote>{voteCount} voted</Footnote>}
             </>

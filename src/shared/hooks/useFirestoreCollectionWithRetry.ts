@@ -15,7 +15,7 @@ interface UseFirestoreCollectionWithRetryReturn<T> {
 }
 
 const useFirestoreCollectionWithRetry = <T>(
-  query: Query<DocumentData>,
+  query: Query<DocumentData> | null,
   options: UseFirestoreCollectionWithRetryOptions = {}
 ): UseFirestoreCollectionWithRetryReturn<T> => {
   const { maxRetries = 3, retryDelay = 1000 } = options
@@ -36,6 +36,14 @@ const useFirestoreCollectionWithRetry = <T>(
   }, [retryCount, maxRetries])
 
   useEffect(() => {
+    // Null query → no subscription. Caller decides when to enable (e.g. after
+    // the poll id resolves). Return empty data with loading: false so the UI
+    // can render a non-busy empty state.
+    if (!query) {
+      setData([])
+      setLoading(false)
+      return
+    }
     let unsubscribe: (() => void) | null = null
     let timeoutId: NodeJS.Timeout | null = null
 

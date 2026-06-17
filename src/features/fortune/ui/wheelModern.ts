@@ -4,7 +4,7 @@
 // chip, modal avatar, history row, and winner modal.
 
 export const MODERN_WHEEL_RADIUS = 156
-export const MODERN_WHEEL_SPIN_DURATION = 5.6
+export const MODERN_WHEEL_SPIN_DURATION = 8
 export const MODERN_WHEEL_SPINS = 6
 
 /** Pointer is at the top of the wheel (12 o'clock). */

@@ -24,7 +24,14 @@ describe('closePoll', () => {
     const after = Date.now()
     expect(doc).toHaveBeenCalledWith({}, POLL_COLLECTION, 'poll-1')
     const updates = (updateDoc as Mock).mock.calls[0][1]
-    const endAtMs = new Date(updates.endAt).getTime()
+    // The Poll schema stores endAt at timing.endAt (not the doc root). The
+    // closePoll write must use the Firestore dotted-path key so the status
+    // derivation (pollStatus.ts) sees the change. Earlier versions wrote to
+    // the root-level `endAt`, which left the poll stuck in 'open' even
+    // though the write returned 200.
+    expect(updates).toHaveProperty('timing.endAt')
+    expect(updates).not.toHaveProperty('endAt')
+    const endAtMs = new Date(updates['timing.endAt']).getTime()
     expect(endAtMs).toBeGreaterThanOrEqual(before)
     expect(endAtMs).toBeLessThanOrEqual(after)
     expect(new Date(updates.updatedAt).getTime()).toBe(endAtMs)

@@ -1,4 +1,4 @@
-import styled, { css } from 'styled-components'
+import styled from 'styled-components'
 import { focusRing } from 'shared/styles/mixins/focusRing'
 import type { PollOption } from '../model/pollTypes'
 
@@ -31,19 +31,27 @@ const Radio = styled.span<{ $isSelected: boolean }>`
   border-radius: 50%;
   background: ${({ theme, $isSelected }) => ($isSelected ? theme.colors.interactive : 'transparent')};
   flex-shrink: 0;
-  ${({ $isSelected, theme }) =>
-    $isSelected &&
-    css`
-      &::after {
-        content: '';
-        display: block;
-        width: 6px;
-        height: 6px;
-        margin: 4px auto 0;
-        border-radius: 50%;
-        background: ${theme.colors.white};
-      }
-    `}
+  transition: background-color 180ms ${({ theme }) => theme.motion.easing.easeOut},
+    border-color 180ms ${({ theme }) => theme.motion.easing.easeOut};
+
+  &::after {
+    content: '';
+    display: block;
+    width: 6px;
+    height: 6px;
+    margin: 4px auto 0;
+    border-radius: 50%;
+    background: ${({ theme }) => theme.colors.white};
+    transform: scale(${({ $isSelected }) => ($isSelected ? 1 : 0)});
+    transition: transform 180ms ${({ theme }) => theme.motion.easing.easeOut};
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &::after {
+      transition: none;
+    }
+  }
 `
 
 interface OptionTileProps {

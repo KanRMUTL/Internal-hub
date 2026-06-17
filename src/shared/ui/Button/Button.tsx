@@ -151,8 +151,10 @@ const StyledButton = styled.button<ButtonProps>`
   }
 
   &:disabled {
-    background-color: ${({ theme }) => theme.colors.grey[300]};
-    color: ${({ theme }) => theme.colors.grey[500]};
+    /* Intentionally omit background-color and color so the variant's
+     * values cascade through — the cursor + opacity + box-shadow changes
+     * are enough to signal disabled-ness without erasing variant intent
+     * (e.g. a disabled $variant="danger" Remove button stays red). */
     cursor: not-allowed;
     opacity: 0.6;
     box-shadow: none;

@@ -9,9 +9,12 @@ vi.mock('firebase/firestore', () => ({
 }))
 vi.mock('shared/config/firebase', () => ({ db: {} }))
 vi.mock('shared/hooks/useFirestoreCollectionWithRetry')
+// deviceIdHash must produce a different value from the raw deviceId — that's
+// the whole point of the hash. Earlier versions of this mock collapsed them
+// to the same string, which masked the bug at usePollVotes.ts:52.
 vi.mock('shared/hooks/useDeviceId', () => ({
-  useDeviceId: () => 'my-device-hash',
-  deviceIdHash: () => 'my-device-hash',
+  useDeviceId: () => 'raw-device-uuid-abc-1234',
+  deviceIdHash: () => 'hashed-device-xyz-9876',
 }))
 
 import { usePollVotes } from './usePollVotes'
@@ -20,7 +23,7 @@ import useFirestoreCollectionWithRetry from 'shared/hooks/useFirestoreCollection
 import type { PollVote } from '../model/pollTypes'
 
 describe('usePollVotes', () => {
-  const voteA: PollVote = { id: 'my-device-hash', optionIds: ['o1'], displayName: 'Alice', castAt: '2026-06-09T10:00:00.000Z' }
+  const voteA: PollVote = { id: 'hashed-device-xyz-9876', optionIds: ['o1'], displayName: 'Alice', castAt: '2026-06-09T10:00:00.000Z' }
   const voteB: PollVote = { id: 'd2', optionIds: ['o2'], displayName: 'Bob', castAt: '2026-06-09T10:01:00.000Z' }
   const voteC: PollVote = { id: 'd3', optionIds: ['o1', 'o2'], displayName: null, castAt: '2026-06-09T10:02:00.000Z' }
 

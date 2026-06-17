@@ -63,7 +63,7 @@ export const DisplayNameInput = ({ value, onChange }: DisplayNameInputProps) => 
 
   return (
     <Field>
-      <Label htmlFor="poll-display-name">Display name (optional)</Label>
+      <Label htmlFor="poll-display-name">Your name</Label>
       <Input
         name="poll-display-name"
         type="text"
@@ -71,10 +71,11 @@ export const DisplayNameInput = ({ value, onChange }: DisplayNameInputProps) => 
         placeholder="Shown next to your vote"
         maxLength={40}
         onChange={(e) => handleChange(e.target.value)}
+        aria-required="true"
         aria-describedby="poll-display-name-help"
       />
       <span id="poll-display-name-help" style={{ position: 'absolute', left: -9999 }}>
-        Optional. Saved on this device only. Skipped if you don't fill it in.
+        Required. Saved on this device only.
       </span>
     </Field>
   )

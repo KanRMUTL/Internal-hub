@@ -3,15 +3,10 @@ import type { PollVisibilityWhen } from '../model/pollTypes'
 export const POLL_COLLECTION = 'polls'
 export const POLL_VOTES_COLLECTION = 'votes'
 
-export const POLL_VISIBILITIES: readonly PollVisibilityWhen[] = [
-  'live',
-  'after-vote',
-  'hidden',
-  'after-close',
-] as const
+export const POLL_VISIBILITIES: readonly PollVisibilityWhen[] = ['live', 'after-vote', 'hidden', 'after-close'] as const
 
 export const MIN_OPTIONS = 2
-export const MAX_OPTIONS = 5
+export const MAX_OPTIONS = 100
 
 export const MAX_QUESTION_LENGTH = 140
 

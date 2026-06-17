@@ -67,7 +67,7 @@ describe('computeNextRotation', () => {
 })
 
 describe('MODERN_SPIN_DURATION_MS', () => {
-  it('is 5.6 seconds (the modern Direction 7 duration)', () => {
-    expect(MODERN_SPIN_DURATION_MS).toBe(5600)
+  it('is 8 seconds (extended for the firework reveal)', () => {
+    expect(MODERN_SPIN_DURATION_MS).toBe(8000)
   })
 })

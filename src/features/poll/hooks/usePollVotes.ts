@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { collection, query, orderBy, Query, DocumentData } from 'firebase/firestore'
 import { db } from 'shared/config/firebase'
 import useFirestoreCollectionWithRetry from 'shared/hooks/useFirestoreCollectionWithRetry'
-import { useDeviceId } from 'shared/hooks'
+import { useDeviceId, deviceIdHash } from 'shared/hooks'
 import { POLL_COLLECTION, POLL_VOTES_COLLECTION } from '../config/pollConstants'
 import type { PollVote } from '../model/pollTypes'
 
@@ -49,7 +49,11 @@ export const usePollVotes = (pollId: string): UsePollVotesResult => {
     return m
   }, [votes])
 
-  const myVote = byId.get(deviceId)
+  // Vote docs are keyed by the hashed device id (see castVote.ts and
+  // useDeviceId.ts), not the raw UUID. Looking up by the raw id would
+  // always return undefined, breaking hasVoted / "You voted" / re-vote
+  // signals across the detail page.
+  const myVote = byId.get(deviceIdHash(deviceId))
   const hasVoted = myVote !== undefined
 
   return { votes, loading, error, voteCount: votes.length, voteCountByOption, myVote, hasVoted, deviceHashes }

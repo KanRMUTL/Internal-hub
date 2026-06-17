@@ -1,11 +1,12 @@
 import { useEffect } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
-import styled from 'styled-components'
-import { Check, X } from 'lucide-react'
+import styled, { useTheme } from 'styled-components'
+import { Check, Save, X } from 'lucide-react'
 import { MotionWrapper } from 'shared/ui/MotionWrapper'
 import { FocusTrap, LiveRegion } from 'shared/ui'
 import { useBodyScrollLock } from 'shared/hooks'
 import { memberAvatarText } from 'entities/member'
+import Firework from './Firework'
 
 interface WinnerModalModernProps {
   open: boolean
@@ -235,6 +236,10 @@ const WinnerModalModern = ({ open, winner, onSave, onDiscard }: WinnerModalModer
   // The dialog is aria-modal but lives in a portal-less tree, so the page
   // behind it would still scroll. Lock body scroll while the modal is open.
   useBodyScrollLock(open)
+  // Theme is needed at runtime (not just in styled rules) so the Firework
+  // can carry the brand accent. styled-components' useTheme hook gives us
+  // the same object the `${({ theme }) => …}` reads see.
+  const theme = useTheme()
 
   useEffect(() => {
     if (!open) return undefined
@@ -289,17 +294,38 @@ const WinnerModalModern = ({ open, winner, onSave, onDiscard }: WinnerModalModer
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ delay: 0.12, duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
               >
-                <Avatar $color={winner.color} $textColor={memberAvatarText(winner.name)} aria-hidden="true">
-                  {winner.name.charAt(0).toUpperCase()}
-                </Avatar>
-                <CheckBadge
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{ delay: 0.4, type: 'spring', stiffness: 400, damping: 18 }}
-                  aria-hidden="true"
+                {/* Firework burst fires once per winner. Keying on winner.id
+                    re-mounts the component when the user spins again from
+                    the same modal session, so each new winner gets a fresh
+                    burst instead of a static residue. */}
+                <Firework key={winner.id} color={winner.color} accent={theme.colors.primary} />
+                {/* Gravity debounce: the avatar (and its check badge) drop in
+                    from above with a bouncy spring landing. Plays simultaneously
+                    with the AvatarFrame's scale-in. Spring params give ~2-3
+                    visible bounces of decreasing amplitude before settling. */}
+                <motion.div
+                  initial={{ y: -300 }}
+                  animate={{ y: 0 }}
+                  transition={{
+                    type: 'spring',
+                    stiffness: 200,
+                    damping: 10,
+                    mass: 1,
+                    delay: 0.12,
+                  }}
                 >
-                  <Check size={16} strokeWidth={2.5} />
-                </CheckBadge>
+                  <Avatar $color={winner.color} $textColor={memberAvatarText(winner.name)} aria-hidden="true">
+                    {winner.name.charAt(0).toUpperCase()}
+                  </Avatar>
+                  <CheckBadge
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ delay: 0.4, type: 'spring', stiffness: 400, damping: 18 }}
+                    aria-hidden="true"
+                  >
+                    <Check size={16} strokeWidth={2.5} />
+                  </CheckBadge>
+                </motion.div>
               </AvatarFrame>
 
               <Name id="winner-name">{winner.name}</Name>
@@ -312,6 +338,7 @@ const WinnerModalModern = ({ open, winner, onSave, onDiscard }: WinnerModalModer
                   whileTap={{ scale: 0.97 }}
                   whileHover={{ scale: 1.01 }}
                 >
+                  <Save size={14} strokeWidth={2} aria-hidden="true" />
                   Save to history
                 </PrimaryBtn>
                 <SecondaryBtn

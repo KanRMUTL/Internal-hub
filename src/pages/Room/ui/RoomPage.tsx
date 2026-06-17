@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect, useCallback } from 'react'
 import { useParams } from 'react-router-dom'
 import { doc } from 'firebase/firestore'
 import styled from 'styled-components'
-import { motion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 import { Users, History as HistoryIcon, Dices, DoorOpen } from 'lucide-react'
 
 import { DataBoundary, FlashAlert } from 'shared/ui'
@@ -63,7 +63,13 @@ const Layout = styled.div`
   }
 `
 
-const HeroCard = styled.section`
+// Hero and Side cards mount with a calm fade-up. One signature entrance per
+// page (the wheel rotation IS the hero of the surface itself), so this is
+// composure, not choreography: 280ms ease-out-expo, with the side cards
+// trailing the hero by 60ms each so the eye lands on the wheel first. The
+// `reduce` flag flattens the y translation entirely under
+// prefers-reduced-motion (the spread becomes empty and the card mounts plain).
+const HeroCard = styled(motion.section)`
   position: relative;
   padding: ${({ theme }) => theme.spacing['3xl']} ${({ theme }) => theme.spacing.lg};
   background: ${({ theme }) => theme.background.surface};
@@ -166,7 +172,7 @@ const SideColumn = styled.div`
   gap: ${({ theme }) => theme.spacing.xl};
 `
 
-const SideCard = styled.section`
+const SideCard = styled(motion.section)`
   padding: ${({ theme }) => theme.spacing.lg};
   background: ${({ theme }) => theme.background.surface};
   border: 1px solid ${({ theme }) => theme.colors.border.subtle};
@@ -235,6 +241,18 @@ const Chips = styled.div`
 const RoomPage = () => {
   const { id = '' } = useParams<{ id: string }>()
   const [showMembersModal, setShowMembersModal] = useState(false)
+  const reduce = useReducedMotion()
+
+  // Single shared entrance recipe for the three top-level surfaces. Returns an
+  // empty object under reduced-motion so spreading it is a no-op.
+  const cardEnter = (delay: number) =>
+    reduce
+      ? {}
+      : {
+          initial: { opacity: 0, y: 8 },
+          animate: { opacity: 1, y: 0 },
+          transition: { duration: 0.28, delay, ease: [0.16, 1, 0.3, 1] as const },
+        }
 
   const { members, loading, error, eligibleRandomMembers } = useMemberCollection(id)
   const { flashAlert, flashState, handleCreateMember } = useCreateNewMember()
@@ -339,7 +357,7 @@ const RoomPage = () => {
           errorMessage="Failed to load room information."
         >
           <Layout>
-            <HeroCard>
+            <HeroCard {...cardEnter(0)}>
               {room?.name && (
                 <RoomNameBlock>
                   <RoomEyebrow>
@@ -375,7 +393,7 @@ const RoomPage = () => {
             </HeroCard>
 
             <SideColumn>
-              <SideCard>
+              <SideCard {...cardEnter(0.06)}>
                 <SideHeader>
                   <SideTitle>
                     <Users size={13} strokeWidth={2} aria-hidden="true" />
@@ -386,18 +404,24 @@ const RoomPage = () => {
                   </ManageBtn>
                 </SideHeader>
                 <Chips>
-                  {displayMembers.map((m) => (
+                  {displayMembers.map((m, i) => (
                     <MemberChipModern
                       key={m.id}
                       name={m.name}
                       isHighlighted={winner?.id === m.id}
                       isActive={m.isEligibleRandom}
+                      /* Stagger chip entrance, capped at index 12 so a 30-member
+                         pool doesn't drag the last chip past 1s. With cap the
+                         tail lands at 0.36s, well under the 500ms entrance
+                         ceiling. The MemberChipModern delay prop was already
+                         wired but unused; passing it here is a 1-line win. */
+                      delay={reduce ? 0 : Math.min(i, 12) * 0.03}
                     />
                   ))}
                 </Chips>
               </SideCard>
 
-              <SideCard>
+              <SideCard {...cardEnter(0.12)}>
                 <SideHeader>
                   <SideTitle>
                     <HistoryIcon size={13} strokeWidth={2} aria-hidden="true" />

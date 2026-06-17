@@ -73,7 +73,7 @@ describe('usePollList', () => {
   })
 
   it('partition throws on a malformed poll but reports the error', () => {
-    const broken: Poll = { ...pollA, startAt: pollA.endAt }
+    const broken: Poll = { ...pollA, timing: { ...pollA.timing, startAt: pollA.timing.endAt } }
     ;(useFirestoreCollectionWithRetry as Mock).mockReturnValue({
       data: [broken],
       loading: false,
@@ -85,17 +85,23 @@ describe('usePollList', () => {
     expect(() => result.current.partition(new Date('2026-06-08T10:30:00.000Z'))).toThrow()
   })
 
-  function mk(id: string, over: Pick<Poll, 'startAt' | 'endAt'>): Poll {
+  function mk(id: string, over: Pick<Poll['timing'], 'startAt' | 'endAt'>): Poll {
     return {
       id,
       question: 'q',
       options: [],
-      voters: [],
-      visibility: 'transparent',
+      singleChoice: true,
+      visibility: { when: 'live', showVoters: true },
+      timing: {
+        startMode: 'immediate',
+        endMode: 'duration',
+        durationDays: 0,
+        durationHours: 0,
+        ...over,
+      },
       createdBy: 'alice',
       createdAt: `2026-06-08T0${id.charCodeAt(0) - 96}:00:00.000Z`,
       updatedAt: `2026-06-08T0${id.charCodeAt(0) - 96}:00:00.000Z`,
-      ...over,
     }
   }
 })

@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ponytail Audit — Internal-hub</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --text-muted: #8b949e;
+      --danger: #f85149;
+      --warning: #d29922;
+      --success: #3fb950;
+      --info: #58a6ff;
+      --tag-delete: #da3633;
+      --tag-stdlib: #a371f7;
+      --tag-native: #f778ba;
+      --tag-yagni: #d29922;
+      --tag-shrink: #58a6ff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      padding: 2rem;
+    }
+
+    .container { max-width: 1200px; margin: 0 auto; }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1.25rem;
+    }
+
+    .card-value {
+      font-size: 2rem;
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 0.25rem;
+    }
+
+    .card-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .card.danger .card-value { color: var(--danger); }
+    .card.warning .card-value { color: var(--warning); }
+    .card.success .card-value { color: var(--success); }
+
+    h2 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin: 2rem 0 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .finding {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .finding-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-shrink: 0;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 12px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .tag-delete { background: var(--tag-delete); color: #fff; }
+    .tag-stdlib { background: var(--tag-stdlib); color: #fff; }
+    .tag-native { background: var(--tag-native); color: #fff; }
+    .tag-yagni { background: var(--tag-yagni); color: #000; }
+    .tag-shrink { background: var(--tag-shrink); color: #fff; }
+
+    .finding-path {
+      font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      background: var(--bg);
+      padding: 0.15rem 0.4rem;
+      border-radius: 3px;
+    }
+
+    .finding-body { flex: 1; }
+
+    .finding-title {
+      font-weight: 500;
+      margin-bottom: 0.25rem;
+    }
+
+    .finding-replacement {
+      font-size: 0.85rem;
+      color: var(--success);
+    }
+
+    .finding-detail {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+      padding-top: 0.5rem;
+      border-top: 1px dashed var(--border);
+    }
+
+    .ponytail-ladder {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1.5rem;
+      margin: 2rem 0;
+    }
+
+    .ladder-title {
+      font-weight: 600;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .ladder-step {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.5rem 0;
+      opacity: 0.5;
+    }
+
+    .ladder-step.active { opacity: 1; }
+    .ladder-step.failed { color: var(--danger); text-decoration: line-through; }
+
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .step-text { font-size: 0.9rem; }
+
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 0.5rem;
+      height: 120px;
+      padding: 1rem 0;
+      border-bottom: 1px solid var(--border);
+      margin: 1.5rem 0;
+    }
+
+    .bar-group {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .bar {
+      width: 100%;
+      max-width: 60px;
+      border-radius: 4px 4px 0 0;
+      transition: height 0.3s ease;
+    }
+
+    .bar-label {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    .bar-value {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+
+    .action-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1rem;
+    }
+
+    .action-card h4 {
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .action-card p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .action-card code {
+      font-family: 'SF Mono', Monaco, monospace;
+      font-size: 0.75rem;
+      background: var(--bg);
+      padding: 0.2rem 0.4rem;
+      border-radius: 3px;
+      display: block;
+    }
+
+    .effort-badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 10px;
+      font-size: 0.65rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .effort-low { background: var(--success); color: #000; }
+    .effort-medium { background: var(--warning); color: #000; }
+    .effort-high { background: var(--danger); color: #fff; }
+
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+
+    .priority-1 { border-left: 3px solid var(--danger); }
+    .priority-2 { border-left: 3px solid var(--warning); }
+    .priority-3 { border-left: 3px solid var(--info); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Ponytail Audit — internal-hub</h1>
+      <p class="subtitle">Whole-repo scan for over-engineering. Complexity only. correctness is not in scope.</p>
+    </header>
+
+    <div class="summary">
+      <div class="card danger">
+        <div class="card-value">-1,340</div>
+        <div class="card-label">Lines Removable</div>
+      </div>
+      <div class="card warning">
+        <div class="card-value">-10</div>
+        <div class="card-label">Files to Delete</div>
+      </div>
+      <div class="card warning">
+        <div class="card-value">~1,000</div>
+        <div class="card-label">In motionUtils.ts alone</div>
+      </div>
+      <div class="card success">
+        <div class="card-value">0</div>
+        <div class="card-label">New Deps Needed</div>
+      </div>
+    </div>
+
+    <div class="bar-chart">
+      <div class="bar-group">
+        <div class="bar-value">797</div>
+        <div class="bar" style="height: 100%; background: var(--tag-yagni);"></div>
+        <div class="bar-label">motionUtils</div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-value">273</div>
+        <div class="bar" style="height: 34%; background: var(--tag-stdlib);"></div>
+        <div class="bar-label">useMotionConfig</div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-value">194</div>
+        <div class="bar" style="height: 24%; background: var(--tag-delete);"></div>
+        <div class="bar-label">useAnimationPerf</div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-value">13</div>
+        <div class="bar" style="height: 2%; background: var(--tag-shrink);"></div>
+        <div class="bar-label">toggleTheme</div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-value">~63</div>
+        <div class="bar" style="height: 8%; background: var(--tag-delete);"></div>
+        <div class="bar-label">Empty dirs</div>
+      </div>
+    </div>
+
+    <h2>Findings (Priority Order)</h2>
+
+    <div class="finding priority-1">
+      <div class="finding-header">
+        <span class="tag tag-yagni">yagni</span>
+      </div>
+      <div class="finding-body">
+        <div class="finding-title">motionUtils.ts — 797 lines of speculative performance optimization</div>
+        <div class="finding-replacement">Motion/react already handles prefers-reduced-motion via AnimatePresence. Only 4 functions used: motionTransition, getScale, createInteractionProps, createPerformantMotionProps. Rest is speculative.</div>
+        <div class="finding-detail">
+          Used by: Button.tsx (motionTransition, getScale), Modal.tsx (createInteractionProps, createPerformantMotionProps), Textarea.tsx (motionTransition).
+          <br><br>
+          ponytail: Motion library handles reduced motion natively. The 800-line utils file is solving a problem the framework already solved.
+        </div>
+      </div>
+    </div>
+
+    <div class="finding priority-1">
+      <div class="finding-header">
+        <span class="tag tag-stdlib">stdlib</span>
+      </div>
+      <div class="finding-body">
+        <div class="finding-title">useMotionConfig.ts — 273 lines wrapping Motion library</div>
+        <div class="finding-replacement">Use Motion's AnimatePresence and motion props directly. The library already respects prefers-reduced-motion.</div>
+        <div class="finding-detail">
+          Only useMotionProps is used by 1 component (Textarea). The other 6 exported hooks have zero callers.
+          <br><br>
+          ponytail: Another layer between the app and the Motion library. The library already does what this hook claims to optimize.
+        </div>
+      </div>
+    </div>
+
+    <div class="finding priority-1">
+      <div class="finding-header">
+        <span class="tag tag-delete">delete</span>
+      </div>
+      <div class="finding-body">
+        <div class="finding-title">design-system/ — empty scaffold dirs</div>
+        <div class="finding-replacement">Nothing. These directories were created but never populated.</div>
+        <div class="finding-detail">
+          design-system/components/, design-system/patterns/, design-system/theme/, design-system/tokens/ — all empty.
+          <br><br>
+          ponytail: Intent matters. Empty scaffold dirs signal "we might build a design system here someday." Don't.
+        </div>
+      </div>
+    </div>
+
+    <div class="finding priority-1">
+      <div class="finding-header">
+        <span class="tag tag-delete">delete</span>
+      </div>
+      <div class="finding-body">
+        <div class="finding-title">src/features/reactions/ — feature never built</div>
+        <div class="finding-replacement">Nothing. The feature directory exists but contains only empty service/ui dirs.</div>
+        <div class="finding-detail">
+          ponytail: Empty feature directory is a sign someone planned a feature that never materialized. Either build it or delete the scaffolding.
+        </div>
+      </div>
+    </div>
+
+    <div class="finding priority-1">
+      <div class="finding-header">
+        <span class="tag tag-delete">delete</span>
+      </div>
+      <div class="finding-body">
+        <div class="finding-title">scripts/ — empty directory</div>
+        <div class="finding-replacement">Nothing. No scripts defined.</div>
+        <div class="finding-detail">ponytail: If scripts/ had value, it would have scripts. It doesn't.</div>
+      </div>
+    </div>
+
+    <div class="finding priority-2">
+      <div class="finding-header">
+        <span class="tag tag-delete">delete</span>
+      </div>
+      <div class="finding-body">
+        <div class="finding-title">useAnimationPerformance.ts — 194 lines, only exported, never imported</div>
+        <div class="finding-replacement">Nothing. The hook is defined and exported but no code imports it.</div>
+        <div class="finding-detail">
+          Exports: useAnimationPerformance, useDeviceCapabilities, useAdaptiveAnimations.
+          <br><br>
+          ponytail: Dead code. It was probably written speculatively for "performance monitoring" that was never needed.
+        </div>
+      </div>
+    </div>
+
+    <div class="finding priority-2">
+      <div class="finding-header">
+        <span class="tag tag-delete">delete</span>
+      </div>
+      <div class="finding-body">
+        <div class="finding-title">6 unused hooks in useMotionConfig.ts</div>
+        <div class="finding-replacement">Delete: useMotionTransition, useInteractionProps, useWillChange, useHardwareAcceleration, useOptimizedTransition, useAdaptiveMotionProps</div>
+        <div class="finding-detail">
+          These are defined and exported but have zero import references in the codebase.
+          <br><br>
+          ponytail: Speculative API surface. The app needed useMotionProps (1 caller). Everything else was "probably useful someday."
+        </div>
+      </div>
+    </div>
+
+    <div class="finding priority-2">
+      <div class="finding-header">
+        <span class="tag tag-shrink">shrink</span>
+      </div>
+      <div class="finding-body">
+        <div class="finding-title">toggleThemeLibrary.ts — 13-line switch statement</div>
+        <div class="finding-replacement">const switchMode = (m) => m === 'LIGHT' ? 'DARK' : m === 'DARK' ? 'LIGHT' : DEFAULT_MODE</div>
+        <div class="finding-detail">
+          The switch has 3 cases doing simple toggling. A ternary chain is cleaner.
+          <br><br>
+          ponytail: 13 lines → 1 line. Same logic, no abstraction needed.
+        </div>
+      </div>
+    </div>
+
+    <div class="finding priority-3">
+      <div class="finding-header">
+        <span class="tag tag-yagni">yagni</span>
+      </div>
+      <div class="finding-body">
+        <div class="finding-title">FortuneHistoryTableProps — exported but unused interface</div>
+        <div class="finding-replacement">Nothing. Only used in test files, no actual component consumes it.</div>
+        <div class="finding-detail">
+          ponytail: Interface was probably created "for a table component that might need it." The table doesn't exist.
+        </div>
+      </div>
+    </div>
+
+    <div class="finding priority-3">
+      <div class="finding-header">
+        <span class="tag tag-stdlib">stdlib</span>
+      </div>
+      <div class="finding-body">
+        <div class="finding-title">isRetriableError — duplicated function</div>
+        <div class="finding-replacement">Identical function exists in useFirestoreCollectionWithRetry.ts and useFortuneHistory.ts. Extract to shared/utils/errorUtils.ts</div>
+        <div class="finding-detail">
+          ponytail: DRY violation. These are literally the same 9 lines of code. Extract once, import twice.
+        </div>
+      </div>
+    </div>
+
+    <h2>Implementation Plan</h2>
+
+    <div class="ponytail-ladder">
+      <div class="ladder-title">
+        <span>🎯</span> The Ponytail Decision Ladder
+      </div>
+      <div class="ladder-step active">
+        <span class="step-num">1</span>
+        <span class="step-text">Does it need to exist at all? (YAGNI)</span>
+      </div>
+      <div class="ladder-step active">
+        <span class="step-num">2</span>
+        <span class="step-text">Does stdlib do it?</span>
+      </div>
+      <div class="ladder-step active">
+        <span class="step-num">3</span>
+        <span class="step-text">Does the native platform do it?</span>
+      </div>
+      <div class="ladder-step active">
+        <span class="step-num">4</span>
+        <span class="step-text">Can it be one line?</span>
+      </div>
+      <div class="ladder-step active">
+        <span class="step-num">5</span>
+        <span class="step-text">Only then: write the minimum that works</span>
+      </div>
+    </div>
+
+    <div class="action-grid">
+      <div class="action-card">
+        <h4>
+          <span class="tag tag-delete" style="font-size: 0.6rem;">DELETE</span>
+          Day 1 — Dead weight
+          <span class="effort-badge effort-low">5 min</span>
+        </h4>
+        <p>Delete empty directories and unused files</p>
+        <code>
+rm -rf design-system/components design-system/patterns design-system/theme design-system/tokens<br>
+rm -rf src/features/reactions<br>
+rm -rf scripts/<br>
+rm src/shared/hooks/useAnimationPerformance.ts
+        </code>
+      </div>
+
+      <div class="action-card">
+        <h4>
+          <span class="tag tag-shrink" style="font-size: 0.6rem;">SHRINK</span>
+          Day 1 — Quick wins
+          <span class="effort-badge effort-low">10 min</span>
+        </h4>
+        <p>Inline toggleThemeLibrary switch as ternary</p>
+        <code>// toggleThemeLibrary.ts → 1 line<br>
+export const switchMode = (m) =><br>
+  m === 'LIGHT' ? 'DARK' :<br>
+  m === 'DARK' ? 'LIGHT' : DEFAULT_MODE</code>
+      </div>
+
+      <div class="action-card">
+        <h4>
+          <span class="tag tag-yagni" style="font-size: 0.6rem;">YAGNI</span>
+          Day 2 — Motion layer removal
+          <span class="effort-badge effort-high">2-4 hrs</span>
+        </h4>
+        <p>Replace motionUtils + useMotionConfig with direct Motion usage</p>
+        <code>// Move the 4 used functions to a thin wrapper<br>
+// or inline them at call sites.<br>
+// Motion already handles reduced motion.</code>
+      </div>
+
+      <div class="action-card">
+        <h4>
+          <span class="tag tag-stdlib" style="font-size: 0.6rem;">STDLIB</span>
+          Day 3 — DRY cleanup
+          <span class="effort-badge effort-low">15 min</span>
+        </h4>
+        <p>Extract isRetriableError to shared/utils</p>
+        <code>// shared/utils/errorUtils.ts<br>
+export const isRetriableError = (e: Error) =><br>
+  ['network','offline','timeout',<br>
+   'unavailable','internal',<br>
+   'deadline-exceeded']<br>
+  .some(s => e.message.includes(s))</code>
+      </div>
+    </div>
+
+    <footer>
+      <p>Ponytail audit complete. <strong>-1,340 lines</strong> removable. <strong>0 new dependencies</strong> needed.</p>
+      <p style="margin-top: 0.5rem;">The biggest offender: motionUtils.ts (797 lines) wrapping Motion library which already does the same thing.</p>
+    </footer>
+  </div>
+</body>
+</html>

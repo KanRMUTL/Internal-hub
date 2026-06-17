@@ -66,8 +66,6 @@ const LogoLink = styled.button`
     background: ${({ theme }) => theme.colors.hover};
   }
 
-  ${focusRing}
-
   @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
@@ -106,9 +104,6 @@ const Tab = styled(NavLink)`
     color: ${({ theme }) => theme.text};
   }
 
-  &.active {
-    color: ${({ theme }) => theme.colors.interactive};
-  }
   &.active::after {
     content: '';
     position: absolute;
@@ -117,10 +112,8 @@ const Tab = styled(NavLink)`
     bottom: -2px;
     height: 2px;
     background: ${({ theme }) => theme.colors.interactive};
-    border-radius: 2px;
+    border: none;
   }
-
-  ${focusRing}
 `
 
 const NavTabs = () => {

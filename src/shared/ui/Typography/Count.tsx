@@ -65,7 +65,6 @@ const Count = ({
   ...rest
 }: CountProps) => {
   if (as !== 'span') {
-    // eslint-disable-next-line no-console
     console.warn(`Count: \`as={as}\` other than 'span' is not yet supported; rendering as span.`)
   }
   return (

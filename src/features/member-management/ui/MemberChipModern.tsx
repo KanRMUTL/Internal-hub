@@ -23,17 +23,30 @@ const Chip = styled(motion.div)<{ $highlighted: boolean; $inactive: boolean }>`
   transition:
     border-color 200ms ${({ theme }) => theme.motion.easing.easeOut},
     background-color 200ms ${({ theme }) => theme.motion.easing.easeOut},
-    opacity 200ms ${({ theme }) => theme.motion.easing.easeOut};
+    color 200ms ${({ theme }) => theme.motion.easing.easeOut};
 
+  /* Inactive vocabulary mirrors the row treatment in
+     MemberManagementModalModern so the chip in the Room page and the row in
+     the manage modal speak the same "off" language: gray name + strikethrough
+     + grayscale/faded avatar + EyeOff icon. Wrapper opacity is intentionally
+     NOT used — dimming the whole element flattens the icon hierarchy and
+     compounds with the avatar's own opacity. */
   ${({ $inactive }) =>
     $inactive &&
     css`
-      opacity: 0.55;
       background: transparent;
       .chip-name {
+        color: oklch(60% 0.005 180);
         text-decoration: line-through;
-        text-decoration-color: oklch(75% 0.005 180);
+        text-decoration-color: oklch(70% 0.005 180);
         text-decoration-thickness: 1px;
+      }
+      .chip-avatar {
+        opacity: 0.4;
+        filter: grayscale(0.4);
+      }
+      .chip-off-icon {
+        color: oklch(60% 0.005 180);
       }
     `}
 `
@@ -46,11 +59,12 @@ const MemberChipModern = ({ name, isHighlighted = false, isActive = true, delay 
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay, duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+      aria-label={isActive ? name : `${name} (off the wheel)`}
     >
-      <Avatar name={name} $size="sm" />
+      <Avatar className="chip-avatar" name={name} $size="sm" />
       <span className="chip-name">{name}</span>
       {isHighlighted && isActive && <Sparkles size={12} strokeWidth={2} aria-hidden="true" />}
-      {!isActive && <EyeOff size={12} strokeWidth={1.75} aria-hidden="true" />}
+      {!isActive && <EyeOff className="chip-off-icon" size={12} strokeWidth={1.75} aria-hidden="true" />}
     </Chip>
   )
 }

@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import styled from 'styled-components'
+import { ArrowLeft } from 'lucide-react'
+import { Icon } from 'shared/ui'
 import { usePageHeader } from 'widgets/Layout'
 import { CreatePollForm } from 'features/poll/ui'
 
@@ -20,6 +22,12 @@ const Header = styled.header`
 `
 
 const Back = styled(Link)`
+  display: inline-flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.spacing.xs};
+  padding: ${({ theme }) => theme.spacing.xs} ${({ theme }) => theme.spacing.sm};
+  margin: -${({ theme }) => theme.spacing.xs} -${({ theme }) => theme.spacing.sm};
+  border-radius: ${({ theme }) => theme.borderRadius.sm};
   font-size: ${({ theme }) => theme.fontSizes.caption};
   color: ${({ theme }) => theme.colors.grey[500]};
   text-decoration: none;
@@ -42,7 +50,10 @@ export const NewPollPage = () => {
   return (
     <Page id="main-content">
       <Header>
-        <Back to="/polls" aria-label="Back to polls">← Polls</Back>
+        <Back to="/polls" aria-label="Back to polls">
+          <Icon icon={ArrowLeft} $size="xs" aria-hidden="true" />
+          Polls
+        </Back>
         <Title>New poll</Title>
       </Header>
       <CreatePollForm onCreated={(id) => navigate(`/polls/${id}`, { state: { newPollQuestion: 'created' } })} />
